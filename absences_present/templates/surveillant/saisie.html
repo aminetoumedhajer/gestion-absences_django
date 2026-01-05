@@ -1,0 +1,178 @@
+{% extends 'base_surveillant.html' %}
+
+{% block page_title %}État des Présences{% endblock %}
+{% block nav_saisie %}active{% endblock %}
+
+{% block content %}
+<style>
+    .filter-section {
+        background: white;
+        padding: 25px;
+        border-radius: 16px;
+        border: 1px solid #e2e8f0;
+        margin-bottom: 30px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+    }
+
+    .filter-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+        align-items: flex-end;
+    }
+
+    .btn-save-op {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        color: white;
+        padding: 12px 25px;
+        border-radius: 10px;
+        font-weight: 700;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        transition: transform 0.2s;
+    }
+
+    .btn-save-op:hover {
+        transform: translateY(-2px);
+        color: white;
+        opacity: 0.9;
+    }
+
+    .attendance-grid {
+        background: white;
+        padding: 25px;
+        border-radius: 16px;
+        border: 1px solid #e2e8f0;
+    }
+
+    .large-field {
+        background: #f8fafc;
+        padding: 10px;
+        border-radius: 8px;
+        border: 1px solid #e2e8f0;
+        font-size: 0.9rem;
+        min-height: 40px;
+        color: #475569;
+    }
+
+    .subject-tag {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 12px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        margin-right: 5px;
+        margin-bottom: 5px;
+    }
+    
+    .tag-absent {
+        background: #fee2e2;
+        color: #b91c1c;
+    }
+    
+    .tag-present {
+        background: #dcfce7;
+        color: #15803d;
+    }
+    
+    .tag-default {
+        background: #f1f5f9;
+        color: #475569;
+    }
+</style>
+
+<div class="filter-section">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+        <h3 style="margin:0; color:#1e293b;"><i class="fa-solid fa-list-check"></i> État des Présences</h3>
+        <a href="{% url 'surveillant_saisie_detail' %}" class="btn-save-op">
+            <i class="fa-solid fa-circle-plus"></i> Enregistrer une opération
+        </a>
+    </div>
+
+    <form method="get" class="filter-grid">
+        <div class="filter-group">
+            <label>Spécialité</label>
+            <select name="spec" class="form-control" onchange="this.form.submit()">
+                <option value="">-- Choisir --</option>
+                {% for s in specialites %}
+                <option value="{{ s.0 }}" {% if selected_spec == s.0|stringformat:"i" %}selected{% endif %}>{{ s.1 }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="filter-group">
+            <label>Niveau</label>
+            <select name="niv" class="form-control" onchange="this.form.submit()">
+                <option value="">-- Choisir --</option>
+                {% for n in niveaux %}
+                <option value="{{ n.0 }}" {% if selected_niv == n.0|stringformat:"i" %}selected{% endif %}>{{ n.1 }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="filter-group">
+            <label>Groupe</label>
+            <select name="grp" class="form-control" onchange="this.form.submit()">
+                <option value="">-- Choisir --</option>
+                {% for g in groupes %}
+                <option value="{{ g.0 }}" {% if selected_grp == g.0|stringformat:"i" %}selected{% endif %}>{{ g.1 }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+    </form>
+</div>
+
+<div class="attendance-grid">
+    {% if etudiants %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Matricule</th>
+                <th>Étudiant</th>
+                <th>Jour & Date</th>
+                <th>Aperçu des Présences (Matière, Heure & État)</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for e in etudiants %}
+            <tr>
+                <td style="font-weight:700; color:#3b82f6;">{{ e.matricule }}</td>
+                <td>{{ e.nom }}</td>
+                <td>
+                    <div style="font-weight:600;">{{ e.jour }}</div>
+                    <div style="font-size:0.8rem; color:#64748b;">{{ e.date }}</div>
+                </td>
+                <td>
+                    <div class="large-field">
+                        {% if e.sessions %}
+                        {% for s in e.sessions %}
+                            {% if s.status == "ABSENT" %}
+                            <span class="subject-tag tag-absent">
+                            {% elif s.status == "PRESENT" %}
+                            <span class="subject-tag tag-present">
+                            {% else %}
+                            <span class="subject-tag tag-default">
+                            {% endif %}
+                                {{ s.text }}
+                            </span>
+                        {% endfor %}
+                        {% else %}
+                        <span style="color:#94a3b8;">Aucune séance aujourd'hui</span>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div style="text-align:center; padding:40px; color:#94a3b8;">
+        <i class="fa-solid fa-users-slash" style="font-size:3rem; opacity:0.3; margin-bottom:15px;"></i>
+        <p>Sélectionnez un groupe pour afficher la liste des étudiants et leur état actuel.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

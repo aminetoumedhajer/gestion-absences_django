@@ -1,0 +1,405 @@
+{% extends 'base_admin.html' %}
+
+{% block title %}Absences Journalières{% endblock %}
+{% block nav_absences %}active{% endblock %}
+
+{% block content %}
+
+<div class="card-panel">
+    <h2><i class="fa-solid fa-calendar-times"></i> Rapport des Absences</h2>
+    
+    <!-- تواريخ بها غياب -->
+    {% if dates_with_absences %}
+    <div style="background: #ffebee; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+        <p style="margin: 0; color: #c62828; font-weight: 600;">
+            <i class="fa-solid fa-calendar-exclamation"></i> Dates avec absence enregistrée:
+        </p>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px;">
+            {% for abs_date in dates_with_absences %}
+            <a href="?date={{ abs_date|date:'Y-m-d' }}&spec={{ selected_spec }}&niv={{ selected_niv }}&grp={{ selected_grp }}&justifie={{ selected_justifie }}"
+               class="btn" style="background: #ffcdd2; color: #b71c1c; padding: 5px 15px; font-size: 0.9rem;">
+                {{ abs_date|date:"d/m/Y" }}
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+    
+    <div style="margin-bottom: 25px;">
+        <form method="get" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; align-items: flex-end;">
+            <div>
+                <label style="display:block; font-size:0.9rem; font-weight:600; margin-bottom:5px;">Date</label>
+                <input type="date" name="date" class="form-control" value="{{ selected_date }}" max="{{ today }}">
+            </div>
+            
+            <div>
+                <label style="display:block; font-size:0.9rem; font-weight:600; margin-bottom:5px;">Spécialité</label>
+                  <select name="spec" class="form-control" id="specSelect">
+                        <option value="">Toutes les spécialités</option>
+                        {% for s in specialites %}
+                        <option value="{{ s.0 }}" {% if selected_spec == s.0|stringformat:"s" %}selected{% endif %}>
+                            {{ s.1 }}
+                        </option>
+                        {% endfor %}
+                    </select>
+            </div>
+            
+            <div>
+                <label style="display:block; font-size:0.9rem; font-weight:600; margin-bottom:5px;">Niveau</label>
+                  <select name="niv" class="form-control" id="nivSelect">
+                        <option value="">Tous les niveaux</option>
+                        {% for n in niveaux %}
+                        <option value="{{ n.0 }}" {% if selected_niv == n.0|stringformat:"s" %}selected{% endif %}>
+                            {{ n.1 }}
+                        </option>
+                        {% endfor %}
+                    </select>
+            </div>
+            
+            <div>
+                <label style="display:block; font-size:0.9rem; font-weight:600; margin-bottom:5px;">Groupe</label>
+                   <select name="grp" class="form-control" id="grpSelect">
+                        <option value="">Tous les groupes</option>
+                        {% for g in groupes %}
+                        <option value="{{ g.0 }}" {% if selected_grp == g.0|stringformat:"s" %}selected{% endif %}>
+                            {{ g.1 }} ({{ g.2 }} - {{ g.3 }})
+                        </option>
+                        {% endfor %}
+                    </select>
+            </div>
+            
+            <div>
+                <label style="display:block; font-size:0.9rem; font-weight:600; margin-bottom:5px;">Justification</label>
+                <select name="justifie" class="form-control">
+                    <option value="">Toutes</option>
+                    <option value="O" {% if selected_justifie == 'O' %}selected{% endif %}>Justifiées</option>
+                    <option value="N" {% if selected_justifie == 'N' %}selected{% endif %}>Non justifiées</option>
+                </select>
+            </div>
+            
+            <div style="display: flex; gap: 10px;">
+                <button type="submit" class="btn">
+                    <i class="fa-solid fa-search"></i> Rechercher
+                </button>
+                
+                <a href="?date={{ today }}&spec=&niv=&grp=&justifie=" class="btn" style="background: #95a5a6; text-decoration: none;">
+                    <i class="fa-solid fa-eraser"></i> Aujourd'hui
+                </a>
+            </div>
+        </form>
+    </div>
+    
+    <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+        <h4 style="color: var(--primary); margin-bottom: 15px;">
+            <i class="fa-solid fa-file-alt"></i> Filtres appliqués:
+        </h4>
+        
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px;">
+            <div>
+                <strong>Date:</strong> {{ selected_date|date:"d/m/Y" }} ({{ jour_fr|upper }})
+            </div>
+            <div>
+                <strong>Spécialité:</strong> 
+                {% if selected_spec %}
+                    {% for s in specialites %}
+                        {% if s.0|stringformat:"s" == selected_spec %}{{ s.1 }}{% endif %}
+                    {% endfor %}
+                {% else %}
+                    Toutes
+                {% endif %}
+            </div>
+            <div>
+                <strong>Niveau:</strong> 
+                {% if selected_niv %}
+                    {% for n in niveaux %}
+                        {% if n.0|stringformat:"s" == selected_niv %}{{ n.1 }}{% endif %}
+                    {% endfor %}
+                {% else %}
+                    Tous
+                {% endif %}
+            </div>
+            <div>
+                <strong>Justification:</strong> 
+                {% if selected_justifie == 'O' %}
+                    Justifiées uniquement
+                {% elif selected_justifie == 'N' %}
+                    Non justifiées uniquement
+                {% else %}
+                    Toutes
+                {% endif %}
+            </div>
+        </div>
+        
+        <div style="display: flex; gap: 15px; margin-top: 20px;">
+            <div style="background: #ffebee; padding: 20px; border-radius: 8px; flex: 1; text-align: center;">
+                <h1 style="color: #e74c3c; margin: 0; font-size: 2.5rem;">{{ total_absents }}</h1>
+                <p style="margin: 10px 0 0 0; color: #c0392b; font-weight: bold;">
+                    <i class="fa-solid fa-user-times"></i> Absences Totales
+                </p>
+            </div>
+            
+            <div style="background: #e8f5e9; padding: 20px; border-radius: 8px; flex: 1; text-align: center;">
+                <h1 style="color: #27ae60; margin: 0; font-size: 2.5rem;">{{ total_justifies }}</h1>
+                <p style="margin: 10px 0 0 0; color: #2e7d32; font-weight: bold;">
+                    <i class="fa-solid fa-check-circle"></i> Justifiées
+                </p>
+            </div>
+            
+            <div style="background: #fff3e0; padding: 20px; border-radius: 8px; flex: 1; text-align: center;">
+                <h1 style="color: #f39c12; margin: 0; font-size: 2.5rem;">{{ total_non_justifies }}</h1>
+                <p style="margin: 10px 0 0 0; color: #d35400; font-weight: bold;">
+                    <i class="fa-solid fa-exclamation-circle"></i> Non justifiées
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card-panel">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+        <h3 style="color:var(--dark-bg);">
+            <i class="fa-solid fa-users-slash"></i> Liste des Absences ({{ total_absents }})
+        </h3>
+        <div>
+            {% if etudiants_absents %}
+            <button onclick="window.print()" class="btn">
+                <i class="fa-solid fa-print"></i> Imprimer
+            </button>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if etudiants_absents %}
+    <div style="overflow-x:auto;">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Étudiant</th>
+                    <th>Matricule</th>
+                    <th>Spécialité</th>
+                    <th>Niveau</th>
+                    <th>Groupe</th>
+                    <th>Matières manquées</th>
+                    <th>Justification</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for etudiant in etudiants_absents %}
+                <tr>
+                    <td style="font-weight: bold;">{{ forloop.counter }}</td>
+                    <td style="font-weight:600;">{{ etudiant.nom_complet }}</td>
+                    <td>
+                        <span style="background: #e74c3c; color: white; padding: 3px 8px; border-radius: 4px;">
+                            {{ etudiant.matricule }}
+                        </span>
+                    </td>
+                    <td>{{ etudiant.specialite }}</td>
+                    <td>{{ etudiant.niveau }}</td>
+                    <td><strong>{{ etudiant.groupe }}</strong></td>
+                    <td style="min-width: 350px;">
+                        {% if etudiant.has_matieres %}
+                            {% for matiere in etudiant.matieres_list %}
+                            <div style="background: #ffebee; padding: 10px; margin-bottom: 8px; border-radius: 8px; border-left: 4px solid #e74c3c;">
+                                <div style="display: flex; justify-content: space-between;">
+                                    <div>
+                                        <i class="fa-solid fa-book" style="color: #e74c3c; margin-right: 8px;"></i>
+                                        <strong>{{ matiere.nom }}</strong>
+                                    </div>
+                                    <div>
+                                        {% if matiere.jour %}
+                                        <span style="background: #3498db; color: white; padding: 3px 10px; border-radius: 12px; font-size: 0.8rem;">
+                                            <i class="fa-solid fa-calendar-day"></i> {{ matiere.jour }}
+                                        </span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                {% if matiere.temps %}
+                                <div style="margin-top: 5px; color: #7f8c8d;">
+                                    <i class="fa-solid fa-clock" style="margin-right: 5px;"></i> {{ matiere.temps }}
+                                </div>
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <span style="color: #95a5a6; font-style: italic;">
+                                <i class="fa-solid fa-exclamation-circle"></i> Aucune matière manquée
+                            </span>
+                        {% endif %}
+                    </td>
+                    <td style="min-width: 200px;">
+                        {% if etudiant.justification %}
+                            <div style="background: #e8f5e9; padding: 10px; border-radius: 6px; border-left: 4px solid #27ae60;">
+                                <p style="margin: 0; font-size: 0.9rem;">
+                                    <i class="fa-solid fa-check-circle" style="color: #27ae60; margin-right: 5px;"></i>
+                                    <strong>Justifiée:</strong> {{ etudiant.justification }}
+                                </p>
+                                <small style="color: #7f8c8d; display: block; margin-top: 5px;">
+                                    <i class="fa-solid fa-calendar-check"></i> Justification validée
+                                </small>
+                            </div>
+                        {% else %}
+                            <div style="background: #fff3e0; padding: 10px; border-radius: 6px; border-left: 4px solid #f39c12;">
+                                <p style="margin: 0; font-size: 0.9rem; color: #e67e22;">
+                                    <i class="fa-solid fa-exclamation-triangle" style="margin-right: 5px;"></i>
+                                    <strong>Non justifiée</strong>
+                                </p>
+                                <small style="color: #7f8c8d; display: block; margin-top: 5px;">
+                                    <i class="fa-solid fa-clock"></i> En attente de justification
+                                </small>
+                            </div>
+                        {% endif %}
+                    </td>
+                    <td style="min-width: 150px;">
+                        <button class="btn-modifier" 
+                                onclick="openModal('{{ etudiant.presence_id }}', '{{ etudiant.nom_complet }}', '{{ etudiant.matricule }}', '{{ etudiant.justification|default:"" }}')"
+                                style="background: #3498db; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; font-size: 0.9rem;">
+                            <i class="fa-solid fa-edit"></i> Modifier
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div style="text-align: center; padding: 40px; background: #f8f9fa; border-radius: 8px;">
+        <i class="fa-solid fa-users" style="font-size: 3rem; color: #bdc3c7;"></i>
+        <h4 style="color: #7f8c8d; margin-bottom: 15px;">Aucune absence trouvée</h4>
+        <p style="color: #95a5a6; max-width: 600px; margin: 0 auto 25px auto;">
+            Aucune absence n'a été trouvée pour les critères sélectionnés.<br>
+            Essayez:
+        </p>
+        <div style="display: flex; gap: 10px; justify-content: center;">
+            <a href="?date={{ today }}&spec=&niv=&grp=&justifie=" class="btn" style="background: var(--primary);">
+                <i class="fa-solid fa-calendar-day"></i> Date d'aujourd'hui
+            </a>
+            <a href="?spec=&niv=&grp=&justifie=" class="btn" style="background: #3498db;">
+                <i class="fa-solid fa-eye"></i> Toutes les dates
+            </a>
+            <a href="?date=2026-01-02&spec=&niv=&grp=&justifie=" class="btn" style="background: #2ecc71;">
+                <i class="fa-solid fa-calendar-alt"></i> 02/01/2026
+            </a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Modal لتعديل التبرير -->
+<div id="justificationModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center;">
+    <div style="background: white; padding: 30px; border-radius: 10px; width: 500px; max-width: 90%;">
+        <h3 style="color: var(--primary); margin-bottom: 20px;">
+            <i class="fa-solid fa-edit"></i> Modifier la justification
+        </h3>
+        
+        <form method="POST" action="{% url 'modifier_justification' %}">
+            {% csrf_token %}
+            <input type="hidden" id="presence_id" name="presence_id">
+            
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; font-weight: 600; margin-bottom: 5px;">Étudiant</label>
+                <input type="text" id="etudiant_nom" class="form-control" readonly style="background: #f8f9fa;">
+            </div>
+            
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; font-weight: 600; margin-bottom: 5px;">Matricule</label>
+                <input type="text" id="etudiant_matricule" class="form-control" readonly style="background: #f8f9fa;">
+            </div>
+            
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; font-weight: 600; margin-bottom: 5px;">Justification</label>
+                <select name="justification" id="justification_select" class="form-control" required>
+                    <option value="">Sélectionner une justification...</option>
+                    <option value="Maladie">Maladie</option>
+                    <option value="Rendez-vous médical">Rendez-vous médical</option>
+                    <option value="Problème familial">Problème familial</option>
+                    <option value="Transport">Problème de transport</option>
+                    <option value="Urgence personnelle">Urgence personnelle</option>
+                    <option value="Autre">Autre raison</option>
+                </select>
+                <small style="color: #7f8c8d; display: block; margin-top: 5px;">
+                    <i class="fa-solid fa-info-circle"></i> Sélectionnez une justification valide
+                </small>
+            </div>
+            
+            <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 25px;">
+                <button type="button" onclick="closeModal()" class="btn" style="background: #95a5a6;">
+                    Annuler
+                </button>
+                <button type="submit" class="btn" style="background: var(--primary);">
+                    <i class="fa-solid fa-save"></i> Enregistrer
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+    @media print {
+        .btn, form, button { display: none !important; }
+    }
+    
+    .table { border-collapse: collapse; width: 100%; margin-top: 15px; }
+    .table th { 
+        background: var(--primary); 
+        color: white; 
+        padding: 14px; 
+        text-align: left;
+        font-weight: 600;
+    }
+    .table td { 
+        padding: 12px; 
+        border-bottom: 1px solid #eee; 
+        vertical-align: top;
+    }
+    .table tr:hover { background: #f9f9f9; }
+    
+    .btn-modifier:hover {
+        background: #2980b9 !important;
+        transform: translateY(-1px);
+        transition: all 0.2s;
+    }
+</style>
+
+<script>
+function openModal(presenceId, nomComplet, matricule, currentJustification) {
+    document.getElementById('presence_id').value = presenceId;
+    document.getElementById('etudiant_nom').value = nomComplet;
+    document.getElementById('etudiant_matricule').value = matricule;
+    
+    if (currentJustification) {
+        document.getElementById('justification_select').value = currentJustification;
+    } else {
+        document.getElementById('justification_select').value = "";
+    }
+    
+    document.getElementById('justificationModal').style.display = 'flex';
+}
+
+function closeModal() {
+    document.getElementById('justificationModal').style.display = 'none';
+}
+
+// إغلاق المودال عند النقر خارجها
+document.getElementById('justificationModal').addEventListener('click', function(e) {
+    if (e.target.id === 'justificationModal') {
+        closeModal();
+    }
+});
+
+// تحديث الصفحة عند تغيير الفلاتر
+document.querySelectorAll('#specSelect, #nivSelect, #grpSelect').forEach(select => {
+    select.addEventListener('change', function() {
+        const date = "{{ selected_date }}";
+        const spec = document.getElementById('specSelect').value;
+        const niv = document.getElementById('nivSelect').value;
+        const grp = document.getElementById('grpSelect').value;
+        const justifie = "{{ selected_justifie }}";
+        
+        window.location.href = `?date=${date}&spec=${spec}&niv=${niv}&grp=${grp}&justifie=${justifie}`;
+    });
+});
+</script>
+
+{% endblock %}

@@ -1,0 +1,281 @@
+{% extends 'base_admin.html' %}
+
+{% block title %}Présences Journalières{% endblock %}
+{% block nav_presences %}active{% endblock %}
+
+{% block content %}
+
+<div class="card-panel">
+    <h2><i class="fa-solid fa-calendar-day"></i> Rapport des Présences</h2>
+    
+    <!-- تواريخ بها حضور -->
+    {% if dates_with_presence %}
+    <div style="background: #e3f2fd; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+        <p style="margin: 0; color: #1565c0; font-weight: 600;">
+            <i class="fa-solid fa-calendar-check"></i> Dates avec présence enregistrée:
+        </p>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px;">
+            {% for pres_date in dates_with_presence %}
+            <a href="?date={{ pres_date|date:'Y-m-d' }}&spec={{ selected_spec }}&niv={{ selected_niv }}&grp={{ selected_grp }}"
+               class="btn" style="background: #bbdefb; color: #0d47a1; padding: 5px 15px; font-size: 0.9rem;">
+                {{ pres_date|date:"d/m/Y" }}
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+    
+    <div style="margin-bottom: 25px;">
+        <form method="get" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; align-items: flex-end;">
+            <div>
+                <label style="display:block; font-size:0.9rem; font-weight:600; margin-bottom:5px;">Date</label>
+                <input type="date" name="date" class="form-control" value="{{ selected_date }}" max="{{ today }}">
+            </div>
+            
+            <div>
+                <label style="display:block; font-size:0.9rem; font-weight:600; margin-bottom:5px;">Spécialité</label>
+                <select name="spec" class="form-control" id="specSelect">
+                    <option value="">Toutes les spécialités</option>
+                    {% for s in specialites %}
+                    <option value="{{ s.0 }}" {% if selected_spec == s.0|stringformat:"s" %}selected{% endif %}>
+                        {{ s.1 }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div>
+                <label style="display:block; font-size:0.9rem; font-weight:600; margin-bottom:5px;">Niveau</label>
+                <select name="niv" class="form-control" id="nivSelect">
+                    <option value="">Tous les niveaux</option>
+                    {% for n in niveaux %}
+                    <option value="{{ n.0 }}" {% if selected_niv == n.0|stringformat:"s" %}selected{% endif %}>
+                        {{ n.1 }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div>
+                <label style="display:block; font-size:0.9rem; font-weight:600; margin-bottom:5px;">Groupe</label>
+                <select name="grp" class="form-control" id="grpSelect">
+                    <option value="">Tous les groupes</option>
+                    {% for g in groupes %}
+                    <option value="{{ g.1 }}" {% if selected_grp == g.1|stringformat:"s" %}selected{% endif %}>
+                        {{ g.0 }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div style="display: flex; gap: 10px;">
+                <button type="submit" class="btn">
+                    <i class="fa-solid fa-search"></i> Rechercher
+                </button>
+                
+                <a href="?date={{ today }}&spec=&niv=&grp=" class="btn" style="background: #95a5a6; text-decoration: none;">
+                    <i class="fa-solid fa-eraser"></i> Aujourd'hui
+                </a>
+            </div>
+        </form>
+    </div>
+    
+    <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+        <h4 style="color: var(--primary); margin-bottom: 15px;">
+            <i class="fa-solid fa-file-alt"></i> Filtres appliqués:
+        </h4>
+        
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px;">
+            <div>
+                <strong>Date:</strong> {{ selected_date|date:"d/m/Y" }} ({{ jour_fr|upper }})
+            </div>
+            <div>
+                <strong>Spécialité:</strong> 
+                {% if selected_spec %}
+                    {% for s in specialites %}
+                        {% if s.0|stringformat:"s" == selected_spec %}{{ s.1 }}{% endif %}
+                    {% endfor %}
+                {% else %}
+                    Toutes
+                {% endif %}
+            </div>
+            <div>
+                <strong>Niveau:</strong> 
+                {% if selected_niv %}
+                    {% for n in niveaux %}
+                        {% if n.0|stringformat:"s" == selected_niv %}{{ n.1 }}{% endif %}
+                    {% endfor %}
+                {% else %}
+                    Tous
+                {% endif %}
+            </div>
+            <div>
+                <strong>Groupe:</strong> 
+                {% if selected_grp %}
+                    {% for g in groupes %}
+                        {% if g.1|stringformat:"s" == selected_grp %}{{ g.0 }}{% endif %}
+                    {% endfor %}
+                {% else %}
+                    Tous
+                {% endif %}
+            </div>
+        </div>
+        
+        <div style="display: flex; gap: 15px; margin-top: 20px;">
+            <div style="background: #e8f5e9; padding: 20px; border-radius: 8px; flex: 1; text-align: center;">
+                <h1 style="color: #27ae60; margin: 0; font-size: 2.5rem;">{{ total_presents }}</h1>
+                <p style="margin: 10px 0 0 0; color: #2e7d32; font-weight: bold;">
+                    <i class="fa-solid fa-user-check"></i> Étudiants Présents
+                </p>
+            </div>
+            <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; flex: 2;">
+                <p style="margin: 0; color: #666;">
+                    <i class="fa-solid fa-info-circle"></i> 
+                    Rapport des étudiants présents uniquement. Chaque étudiant apparaît une fois avec toutes ses matières.
+                </p>
+                {% if not etudiants_presents %}
+                <p style="margin: 10px 0 0 0; color: #e74c3c; font-weight: 600;">
+                    <i class="fa-solid fa-exclamation-triangle"></i> 
+                    Aucun étudiant présent trouvé avec ces critères. Essayez une autre date ou d'autres filtres.
+                </p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card-panel">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+        <h3 style="color:var(--dark-bg);">
+            <i class="fa-solid fa-users"></i> Liste des Présents ({{ total_presents }})
+        </h3>
+        <div>
+            {% if etudiants_presents %}
+            <button onclick="window.print()" class="btn">
+                <i class="fa-solid fa-print"></i> Imprimer
+            </button>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if etudiants_presents %}
+    <div style="overflow-x:auto;">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Étudiant</th>
+                    <th>Matricule</th>
+                    <th>Spécialité</th>
+                    <th>Niveau</th>
+                    <th>Groupe</th>
+                    <th>Matières suivies</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for etudiant in etudiants_presents %}
+                <tr>
+                    <td style="font-weight: bold;">{{ forloop.counter }}</td>
+                    <td style="font-weight:600;">{{ etudiant.nom_complet }}</td>
+                    <td>
+                        <span style="background: #3498db; color: white; padding: 3px 8px; border-radius: 4px;">
+                            {{ etudiant.matricule }}
+                        </span>
+                    </td>
+                    <td>{{ etudiant.specialite }}</td>
+                    <td>{{ etudiant.niveau }}</td>
+                    <td><strong>{{ etudiant.groupe }}</strong></td>
+                    <td style="min-width: 400px;">
+                        {% if etudiant.has_matieres %}
+                            {% for matiere in etudiant.matieres_list %}
+                            <div style="background: #e8f5e9; padding: 10px; margin-bottom: 8px; border-radius: 8px; border-left: 4px solid #27ae60;">
+                                <div style="display: flex; justify-content: space-between;">
+                                    <div>
+                                        <i class="fa-solid fa-book" style="color: #27ae60; margin-right: 8px;"></i>
+                                        <strong>{{ matiere.nom }}</strong>
+                                    </div>
+                                    <div>
+                                        {% if matiere.jour %}
+                                        <span style="background: #3498db; color: white; padding: 3px 10px; border-radius: 12px; font-size: 0.8rem;">
+                                            <i class="fa-solid fa-calendar-day"></i> {{ matiere.jour }}
+                                        </span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                {% if matiere.temps %}
+                                <div style="margin-top: 5px; color: #7f8c8d;">
+                                    <i class="fa-solid fa-clock" style="margin-right: 5px;"></i> {{ matiere.temps }}
+                                </div>
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <span style="color: #95a5a6; font-style: italic;">
+                                <i class="fa-solid fa-exclamation-circle"></i> Aucune matière suivie ce jour
+                            </span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div style="text-align: center; padding: 40px; background: #f8f9fa; border-radius: 8px;">
+        <i class="fa-solid fa-users-slash" style="font-size: 3rem; color: #bdc3c7;"></i>
+        <h4 style="color: #7f8c8d; margin-bottom: 15px;">Aucun étudiant présent</h4>
+        <p style="color: #95a5a6; max-width: 600px; margin: 0 auto 25px auto;">
+            Aucun étudiant présent n'a été trouvé pour les critères sélectionnés.<br>
+            Essayez:
+        </p>
+        <div style="display: flex; gap: 10px; justify-content: center;">
+            <a href="?date={{ today }}&spec=&niv=&grp=" class="btn" style="background: var(--primary);">
+                <i class="fa-solid fa-calendar-day"></i> Date d'aujourd'hui
+            </a>
+            <a href="?spec=&niv=&grp=" class="btn" style="background: #3498db;">
+                <i class="fa-solid fa-eye"></i> Toutes les dates
+            </a>
+            <a href="?date=2026-01-02&spec=&niv=&grp=" class="btn" style="background: #2ecc71;">
+                <i class="fa-solid fa-calendar-alt"></i> 02/01/2026
+            </a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+    @media print {
+        .btn, form { display: none !important; }
+    }
+    
+    .table { border-collapse: collapse; width: 100%; }
+    .table th { background: var(--primary); color: white; padding: 12px; }
+    .table td { padding: 10px; border-bottom: 1px solid #eee; }
+</style>
+
+<script>
+// تحديث المجموعات عند تغيير التخصص والمستوى
+document.getElementById('specSelect').addEventListener('change', function() {
+    const specId = this.value;
+    const nivId = document.getElementById('nivSelect').value;
+    
+    if(specId && nivId) {
+        // تحديث الصفحة مع الفلاتر الجديدة
+        const date = "{{ selected_date }}";
+        window.location.href = `?date=${date}&spec=${specId}&niv=${nivId}&grp=`;
+    }
+});
+
+document.getElementById('nivSelect').addEventListener('change', function() {
+    const nivId = this.value;
+    const specId = document.getElementById('specSelect').value;
+    
+    if(specId && nivId) {
+        // تحديث الصفحة مع الفلاتر الجديدة
+        const date = "{{ selected_date }}";
+        window.location.href = `?date=${date}&spec=${specId}&niv=${nivId}&grp=`;
+    }
+});
+</script>
+
+{% endblock %}

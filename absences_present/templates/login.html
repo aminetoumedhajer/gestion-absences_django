@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Connexion ISCAE - Gestion des Absences</title>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      }
+
+      body {
+        background: linear-gradient(135deg, #e6f2ff 0%, #f0f8ff 100%);
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+      }
+
+      .container {
+        display: flex;
+        max-width: 1000px;
+        width: 100%;
+        box-shadow: 0 15px 35px rgba(66, 133, 244, 0.1);
+        border-radius: 20px;
+        overflow: hidden;
+        background-color: white;
+      }
+
+      .left-side {
+        flex: 1;
+        background: linear-gradient(135deg, #4a8cff 0%, #6eb6ff 100%);
+        color: white;
+        padding: 50px 40px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+
+      .logo-container {
+        text-align: center;
+        margin-bottom: 40px;
+      }
+
+      .logo {
+        font-size: 2.8rem;
+        font-weight: 700;
+        letter-spacing: 1px;
+        margin-bottom: 10px;
+      }
+
+      .logo-subtitle {
+        font-size: 1.2rem;
+        opacity: 0.9;
+        font-weight: 300;
+      }
+
+      .features {
+        margin-top: 30px;
+      }
+
+      .feature {
+        display: flex;
+        align-items: center;
+        margin-bottom: 25px;
+      }
+
+      .feature-icon {
+        background-color: rgba(255, 255, 255, 0.2);
+        width: 45px;
+        height: 45px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 15px;
+        font-size: 1.2rem;
+      }
+
+      .feature-text h4 {
+        margin-bottom: 5px;
+        font-size: 1.1rem;
+      }
+
+      .feature-text p {
+        opacity: 0.8;
+        font-size: 0.95rem;
+      }
+
+      .right-side {
+        flex: 1;
+        padding: 60px 50px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+
+      .login-header {
+        margin-bottom: 40px;
+      }
+
+      .login-header h2 {
+        color: #2c6fdb;
+        font-size: 1.8rem;
+        margin-bottom: 10px;
+      }
+
+      .login-header p {
+        color: #666;
+        font-size: 1rem;
+      }
+
+      .login-form {
+        width: 100%;
+      }
+
+      .form-group {
+        margin-bottom: 25px;
+        position: relative;
+      }
+
+      .form-group label {
+        display: block;
+        margin-bottom: 8px;
+        color: #2c6fdb;
+        font-weight: 600;
+        font-size: 0.95rem;
+      }
+
+      .input-with-icon {
+        position: relative;
+      }
+
+      .input-with-icon i {
+        position: absolute;
+        left: 15px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #4a8cff;
+        font-size: 1.1rem;
+      }
+
+      .input-with-icon input {
+        width: 100%;
+        padding: 15px 15px 15px 45px;
+        border: 2px solid #e6f2ff;
+        border-radius: 10px;
+        font-size: 1rem;
+        transition: all 0.3s;
+        background-color: #f9fbff;
+      }
+
+      .input-with-icon input:focus {
+        outline: none;
+        border-color: #4a8cff;
+        box-shadow: 0 0 0 3px rgba(74, 140, 255, 0.2);
+        background-color: white;
+      }
+
+      .submit-btn {
+        background: linear-gradient(to right, #4a8cff, #6eb6ff);
+        color: white;
+        border: none;
+        padding: 16px;
+        width: 100%;
+        border-radius: 10px;
+        font-size: 1.1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+        margin-top: 10px;
+        letter-spacing: 0.5px;
+      }
+
+      .submit-btn:hover {
+        background: linear-gradient(to right, #3a7cf0, #5ca6f0);
+        box-shadow: 0 5px 15px rgba(74, 140, 255, 0.3);
+        transform: translateY(-2px);
+      }
+
+      .submit-btn:active {
+        transform: translateY(0);
+      }
+
+      .error-message {
+        background-color: rgba(255, 0, 0, 0.08);
+        color: #d32f2f;
+        padding: 12px 15px;
+        border-radius: 8px;
+        margin-top: 20px;
+        border-left: 4px solid #d32f2f;
+        font-size: 0.95rem;
+      }
+
+      .footer-links {
+        text-align: center;
+        margin-top: 30px;
+        color: #666;
+        font-size: 0.9rem;
+      }
+
+      .footer-links a {
+        color: #4a8cff;
+        text-decoration: none;
+        margin: 0 5px;
+      }
+
+      .footer-links a:hover {
+        text-decoration: underline;
+      }
+
+      @media (max-width: 900px) {
+        .container {
+          flex-direction: column;
+          max-width: 500px;
+        }
+
+        .left-side,
+        .right-side {
+          padding: 40px 30px;
+        }
+      }
+
+      @media (max-width: 480px) {
+        .left-side,
+        .right-side {
+          padding: 30px 20px;
+        }
+
+        .login-header h2 {
+          font-size: 1.5rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <!-- الجانب الأيسر مع معلومات النظام -->
+      <div class="left-side">
+        <div class="logo-container">
+          <div class="logo">ISCAE</div>
+          <div class="logo-subtitle">
+            Institut Supérieur de Commerce et d'Administration des Entreprises
+          </div>
+        </div>
+
+        <div class="features">
+          <div class="feature">
+            <div class="feature-icon">
+              <i class="fas fa-calendar-check"></i>
+            </div>
+            <div class="feature-text">
+              <h4>Gestion Simplifiée</h4>
+              <p>Suivez et gérez les absences de manière efficace</p>
+            </div>
+          </div>
+
+          <div class="feature">
+            <div class="feature-icon">
+              <i class="fas fa-chart-line"></i>
+            </div>
+            <div class="feature-text">
+              <h4>Rapports Détaillés</h4>
+              <p>Générez des rapports statistiques en temps réel</p>
+            </div>
+          </div>
+
+          <div class="feature">
+            <div class="feature-icon">
+              <i class="fas fa-shield-alt"></i>
+            </div>
+            <div class="feature-text">
+              <h4>Sécurité Maximale</h4>
+              <p>Vos données sont protégées et sécurisées</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- الجانب الأيمن مع نموذج تسجيل الدخول -->
+      <div class="right-side">
+        <div class="login-header">
+          <h2>Connexion - Gestion des Absences ISCAE</h2>
+          <p>Veuillez saisir vos identifiants pour accéder au système</p>
+        </div>
+
+        <form method="post" class="login-form">
+          {% csrf_token %}
+
+          <div class="form-group">
+            <label for="username">Nom d'utilisateur</label>
+            <div class="input-with-icon">
+              <i class="fas fa-user"></i>
+              <input
+                type="text"
+                id="username"
+                name="username"
+                placeholder="Entrez votre nom d'utilisateur"
+                required
+              />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="password">Mot de passe</label>
+            <div class="input-with-icon">
+              <i class="fas fa-lock"></i>
+              <input
+                type="password"
+                id="password"
+                name="password"
+                placeholder="Entrez votre mot de passe"
+                required
+              />
+            </div>
+          </div>
+
+          <button type="submit" class="submit-btn">
+            <i class="fas fa-sign-in-alt" style="margin-right: 8px"></i>Se
+            connecter
+          </button>
+
+          {% if error %}
+          <div class="error-message">
+            <i class="fas fa-exclamation-circle" style="margin-right: 8px"></i
+            >{{ error }}
+          </div>
+          {% endif %}
+        </form>
+
+        <div class="footer-links">
+          <p> 2026 ISCAE - Système de Gestion des Absences</p>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // إضافة تأثيرات تفاعلية بسيطة
+      document.addEventListener("DOMContentLoaded", function () {
+        const inputs = document.querySelectorAll(".input-with-icon input");
+
+        inputs.forEach((input) => {
+          // تأثير عند التركيز على الحقل
+          input.addEventListener("focus", function () {
+            this.parentElement.style.transform = "translateY(-2px)";
+          });
+
+          input.addEventListener("blur", function () {
+            this.parentElement.style.transform = "translateY(0)";
+          });
+
+          // تأثير عند ملء الحقل
+          input.addEventListener("input", function () {
+            if (this.value.trim() !== "") {
+              this.style.backgroundColor = "#f0f8ff";
+            } else {
+              this.style.backgroundColor = "#f9fbff";
+            }
+          });
+        });
+
+        // تأثير عند إرسال النموذج
+        const form = document.querySelector(".login-form");
+        form.addEventListener("submit", function (e) {
+          const submitBtn = this.querySelector(".submit-btn");
+          submitBtn.innerHTML =
+            '<i class="fas fa-spinner fa-spin"></i> Connexion en cours...';
+          submitBtn.disabled = true;
+        });
+
+        // محاكاة رسالة خطأ للعرض (يمكن إزالتها في التطبيق الحقيقي)
+        setTimeout(() => {
+          // هذه مجرد محاكاة للعرض، في التطبيق الحقيقي يتم التعامل مع الأخطاء من الخادم
+          if (
+            document.querySelector(".error-message") &&
+            document
+              .querySelector(".error-message")
+              .textContent.includes("{{ error }}")
+          ) {
+            const errorDiv = document.querySelector(".error-message");
+            errorDiv.style.display = "block";
+          }
+        }, 100);
+      });
+    </script>
+  </body>
+</html>

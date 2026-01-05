@@ -1,0 +1,53 @@
+{% extends 'base_admin.html' %}
+{% block title %}Statistiques journalières{% endblock %}
+{% block nav_stats %}active{% endblock %}
+
+{% block content %}
+
+<div class="card-panel">
+    <h3 style="margin-bottom: 20px; font-size: 1.2rem; color: var(--primary);">
+        <i class="fa-solid fa-chart-bar"></i> Statistiques journalières
+    </h3>
+
+    <form method="post" style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-end;">
+        {% csrf_token %}
+
+        <div style="flex: 1; min-width: 180px;">
+            <label style="font-size:0.85rem; font-weight:600; color: #334155;">Date</label>
+            <input type="date" name="date" class="form-control" required>
+        </div>
+
+        <div style="flex: 1; min-width: 180px;">
+            <label style="font-size:0.85rem; font-weight:600; color: #334155;">Spécialité (ID)</label>
+            <input type="number" name="specialite" class="form-control" required>
+        </div>
+
+        <div style="flex: 1; min-width: 180px;">
+            <label style="font-size:0.85rem; font-weight:600; color: #334155;">Niveau (ID)</label>
+            <input type="number" name="niveau" class="form-control" required>
+        </div>
+
+        <div style="flex: 1; min-width: 180px;">
+            <label style="font-size:0.85rem; font-weight:600; color: #334155;">Groupe (ID)</label>
+            <input type="number" name="groupe" class="form-control" required>
+        </div>
+
+        <div style="flex: 0 0 120px;">
+            <button type="submit" class="btn" style="width: 100%;"><i class="fa-solid fa-filter"></i> Afficher</button>
+        </div>
+    </form>
+
+    {% if presents is not None and absents is not None %}
+    <hr style="margin: 25px 0;">
+    <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+        <div style="flex: 1; min-width: 150px; background:#d1fae5; color:#065f46; padding:20px; border-radius:10px; text-align:center; font-weight:600; font-size:1.1rem;">
+            Présents : {{ presents }}
+        </div>
+        <div style="flex: 1; min-width: 150px; background:#fee2e2; color:#991b1b; padding:20px; border-radius:10px; text-align:center; font-weight:600; font-size:1.1rem;">
+            Absents : {{ absents }}
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}

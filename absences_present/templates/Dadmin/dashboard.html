@@ -1,0 +1,258 @@
+{% extends 'base_admin.html' %}
+
+{% block page_title %}Tableau de Bord{% endblock %}
+{% block nav_dashboard %}active{% endblock %}
+
+{% block content %}
+<style>
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+
+    .stat-card {
+        background: white;
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        border: 1px solid #e2e8f0;
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        transition: transform 0.2s;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    }
+
+    .stat-icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+    }
+
+    .bg-blue {
+        background-color: #ebf8ff;
+        color: #3182ce;
+    }
+
+    .bg-green {
+        background-color: #f0fff4;
+        color: #10b981;
+    }
+
+    .bg-orange {
+        background-color: #fffaf0;
+        color: #ed8936;
+    }
+
+    .bg-red {
+        background-color: #fff5f5;
+        color: #f56565;
+    }
+
+    .stat-info h4 {
+        margin: 0;
+        color: #64748b;
+        font-size: 0.9rem;
+        font-weight: 500;
+    }
+
+    .stat-info .number {
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: #1e293b;
+    }
+
+    .filters-wrapper {
+        background: white;
+        padding: 20px;
+        border-radius: 12px;
+        border: 1px solid #e2e8f0;
+        margin-bottom: 25px;
+    }
+
+    .filter-row {
+        display: flex;
+        gap: 15px;
+        align-items: flex-end;
+        flex-wrap: wrap;
+    }
+
+    .filter-col {
+        flex: 1;
+        min-width: 200px;
+    }
+
+    .filter-col label {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 5px;
+        color: #475569;
+    }
+</style>
+
+<!-- STATS CARDS -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon bg-blue"><i class="fa-solid fa-users"></i></div>
+        <div class="stat-info">
+            <h4>Total Étudiants</h4>
+            <div class="number">{{ dashboard_stats.nb_etudiants }}</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon bg-green"><i class="fa-solid fa-user-check"></i></div>
+        <div class="stat-info">
+            <h4>Présents Aujourd'hui</h4>
+            <div class="number">{{ dashboard_stats.nb_present_jour }}</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon bg-orange"><i class="fa-solid fa-file-signature"></i></div>
+        <div class="stat-info">
+            <h4>Justifiées</h4>
+            <div class="number">{{ dashboard_stats.nb_abs_justifie }}</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon bg-red"><i class="fa-solid fa-triangle-exclamation"></i></div>
+        <div class="stat-info">
+            <h4>Non Justifiées</h4>
+            <div class="number">{{ dashboard_stats.nb_abs_injustifie }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- FILTERS SECTION -->
+<div class="filters-wrapper">
+    <form method="get" class="filter-row">
+        <input type="hidden" name="filter" value="1">
+
+        <div class="filter-col">
+            <label><i class="fa-solid fa-graduation-cap"></i> Spécialité</label>
+            <select name="spec" class="form-control">
+                <option value="">Toutes les spécialités</option>
+                {% for s in all_specs %}
+                <option value="{{ s.0 }}" {% if selected_spec == s.0 %}selected{% endif %}>{{ s.1 }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-col">
+            <label><i class="fa-solid fa-layer-group"></i> Niveau</label>
+            <select name="niv" class="form-control">
+                <option value="">Tous les niveaux</option>
+                {% for n in all_nivs %}
+                <option value="{{ n.0 }}" {% if selected_niv  == n.0 %}selected{% endif %}>{{ n.1 }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-col">
+            <label><i class="fa-solid fa-users-rectangle"></i> Groupe</label>
+            <select name="grp" class="form-control">
+                <option value="">Tous les groupes</option>
+                {% for g in all_grps %}
+                <option value="{{ g.0 }}" {% if selected_grp == g.0 %}selected{% endif %}>{{ g.1 }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div style="padding-bottom: 2px;">
+            <button type="submit" class="btn"><i class="fa-solid fa-filter"></i> Filtrer</button>
+        </div>
+    </form>
+</div>
+
+<!-- RESULTS SECTION -->
+<div class="card-panel">
+
+    {% if student_stats %}
+    <!-- STUDENTS DETAIL VIEW -->
+    <h2 style="margin-bottom: 20px; font-size: 1.1rem; color: var(--primary);">
+        <i class="fa-solid fa-list-ul"></i> Liste détaillée des étudiants (Groupe {{ selected_grp }})
+    </h2>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th width="10%">Matricule</th>
+                    <th>Nom Complet</th>
+                    <th>Total Présences</th>
+                    <th>Total Absences</th>
+                    <th>Taux/Statut</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for st in student_stats %}
+                <tr>
+                    <td><span class="badge badge-success">{{ st.matricule }}</span></td>
+                    <td style="font-weight: 500;">
+                        <i class="fa-regular fa-user-circle" style="color:#cbd5e1; margin-right:5px;"></i>
+                        {{ st.nom }}
+                    </td>
+                    <td class="text-success"><strong>{{ st.presents }}</strong></td>
+                    <td class="text-danger"><strong>{{ st.absents }}</strong></td>
+                    <td>
+                        {% if st.absents > 5 %}
+                        <span class="badge badge-danger">Attention</span>
+                        {% else %}
+                        <span class="badge" style="background:#f1f5f9; color:#64748b;">Normal</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% elif stats %}
+    <!-- GROUPE SUMMARY VIEW -->
+    <h2 style="margin-bottom: 20px; font-size: 1.1rem; color: var(--secondary);">
+        <i class="fa-solid fa-chart-pie"></i> Vue d'ensemble par groupe
+    </h2>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Spécialité</th>
+                    <th>Niveau</th>
+                    <th>Groupe</th>
+                    <th><i class="fa-solid fa-check"></i> Présents</th>
+                    <th><i class="fa-solid fa-xmark"></i> Absents</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in stats %}
+                <tr>
+                    <td>{{ s.specialite }}</td>
+                    <td>{{ s.niveau }}</td>
+                    <td><strong>{{ s.groupe }}</strong></td>
+                    <td class="text-success"><strong>{{ s.presents }}</strong></td>
+                    <td class="text-danger"><strong>{{ s.absents }}</strong></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% else %}
+    <!-- EMPTY STATE -->
+    <div style="text-align: center; padding: 40px; color: #94a3b8;">
+        <i class="fa-solid fa-search" style="font-size: 3rem; margin-bottom: 15px; color: #e2e8f0;"></i>
+        <p>Veuillez sélectionner des critères pour voir les statistiques.</p>
+    </div>
+    {% endif %}
+
+</div>
+
+{% endblock %}

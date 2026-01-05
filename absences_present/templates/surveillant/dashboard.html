@@ -1,0 +1,317 @@
+{% extends 'base_surveillant.html' %}
+
+{% block page_title %}Tableau de Bord - Surveillant{% endblock %}
+{% block nav_dashboard %}active{% endblock %}
+
+{% block content %}
+<style>
+  .stats-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+    margin-bottom: 30px;
+  }
+
+  .stat-card {
+    background: white;
+    padding: 25px;
+    border-radius: 16px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+    border: 1px solid #e2e8f0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+  }
+
+  .stat-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+  }
+
+  .stat-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.8rem;
+    margin-bottom: 15px;
+  }
+
+  .icon-students {
+    background: #e0f2fe;
+    color: #0284c7;
+  }
+
+  .icon-absences {
+    background: #fee2e2;
+    color: #dc2626;
+  }
+
+  .icon-justified {
+    background: #fef3c7;
+    color: #d97706;
+  }
+
+  .icon-unjustified {
+    background: #ffedd5;
+    color: #ea580c;
+  }
+
+  .stat-value {
+    font-size: 2rem;
+    font-weight: 800;
+    color: #1e293b;
+    margin-bottom: 5px;
+  }
+
+  .stat-label {
+    font-size: 0.9rem;
+    color: #64748b;
+    font-weight: 500;
+  }
+
+  .filter-section {
+    background: white;
+    padding: 25px;
+    border-radius: 16px;
+    border: 1px solid #e2e8f0;
+    margin-bottom: 30px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+  }
+
+  .filter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 20px;
+    align-items: flex-end;
+  }
+
+  .filter-group label {
+    display: block;
+    font-weight: 700;
+    margin-bottom: 8px;
+    color: #334155;
+    font-size: 0.85rem;
+  }
+
+  .form-control {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    background-color: #f8fafc;
+    transition: all 0.2s;
+  }
+
+  .form-control:focus {
+    outline: none;
+    border-color: #3b82f6;
+    background-color: #fff;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  }
+
+  .btn-filter {
+    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+    color: white;
+    border: none;
+    padding: 12px 25px;
+    border-radius: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    justify-content: center;
+  }
+
+  .btn-filter:hover {
+    opacity: 0.9;
+    transform: scale(1.02);
+  }
+
+  .schedule-card {
+    background: white;
+    padding: 25px;
+    border-radius: 16px;
+    border: 1px solid #e2e8f0;
+  }
+
+  .schedule-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #1e293b;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .schedule-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0 10px;
+  }
+
+  .schedule-table th {
+    text-align: left;
+    padding: 10px 15px;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    color: #64748b;
+    letter-spacing: 0.05em;
+  }
+
+  .schedule-row td {
+    background: #f8fafc;
+    padding: 15px;
+    font-size: 0.95rem;
+  }
+
+  .schedule-row td:first-child {
+    border-radius: 12px 0 0 12px;
+  }
+
+  .schedule-row td:last-child {
+    border-radius: 0 12px 12px 0;
+  }
+
+  .time-badge {
+    background: #dcfce7;
+    color: #15803d;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 0.85rem;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 50px;
+    color: #94a3b8;
+  }
+
+  .empty-state i {
+    font-size: 4rem;
+    margin-bottom: 20px;
+    opacity: 0.3;
+  }
+</style>
+
+<!-- ERROR MESSAGE IF ANY -->
+{% if error_msg %}
+<div
+  style="background-color: #fee2e2; color: #dc2626; padding: 15px; border-radius: 12px; margin-bottom: 20px; border: 1px solid #fecaca; font-weight: 600;">
+  <i class="fa-solid fa-triangle-exclamation"></i> {{ error_msg }}
+</div>
+{% endif %}
+
+<!-- STATISTICS CARDS -->
+<div class="stats-container">
+  <div class="stat-card">
+    <div class="stat-icon icon-students"><i class="fa-solid fa-users"></i></div>
+    <div class="stat-value">{{ stats.total_students }}</div>
+    <div class="stat-label">Total Étudiants</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon icon-absences"><i class="fa-solid fa-user-xmark"></i></div>
+    <div class="stat-value">{{ stats.absences_today }}</div>
+    <div class="stat-label">Absences du Jour</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon icon-justified"><i class="fa-solid fa-file-circle-check"></i></div>
+    <div class="stat-value">{{ stats.justified_today }}</div>
+    <div class="stat-label">Absences Justifiées</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon icon-unjustified"><i class="fa-solid fa-file-circle-exclamation"></i></div>
+    <div class="stat-value">{{ stats.unjustified_today }}</div>
+    <div class="stat-label">Absences Non Justifiées</div>
+  </div>
+</div>
+
+<!-- FILTER CARD -->
+<div class="filter-section">
+  <form method="get" class="filter-grid">
+    <div class="filter-group">
+      <label><i class="fa-solid fa-graduation-cap"></i> Spécialité</label>
+      <select name="spec" class="form-control" required>
+        <option value="">Choisir Spécialité...</option>
+        {% for s in specialites %}
+        <option value="{{ s.0 }}" {% if selected_spec == s.0 %}selected{% endif %}>{{ s.1 }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label><i class="fa-solid fa-layer-group"></i> Niveau</label>
+      <select name="niv" class="form-control" required>
+        <option value="">Choisir Niveau...</option>
+        {% for n in niveaux %}
+        <option value="{{ n.0 }}" {% if selected_niv == n.0 %}selected{% endif %}>{{ n.1 }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label><i class="fa-solid fa-calendar-day"></i> Jour</label>
+      <select name="jour" class="form-control" required>
+        <option value="">Choisir Jour...</option>
+        {% for j in days_list %}
+        <option value="{{ j }}" {% if selected_jour == j %}selected{% endif %}>{{ j }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div>
+      <button type="submit" class="btn-filter">
+        <i class="fa-solid fa-magnifying-glass"></i> Rechercher
+      </button>
+    </div>
+  </form>
+</div>
+
+<!-- SCHEDULE RESULTS -->
+<div class="schedule-card">
+  <div class="schedule-title">
+    <i class="fa-solid fa-calendar-check" style="color: #3b82f6;"></i>
+    Emploi du temps du jour choisi
+  </div>
+
+  {% if filtered_schedule %}
+  <div class="table-responsive">
+    <table class="schedule-table">
+      <thead>
+        <tr>
+          <th>Horaire</th>
+          <th>Matière</th>
+          <th>Groupe</th>
+          <th>Salle</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in filtered_schedule %}
+        <tr class="schedule-row">
+          <td><span class="time-badge">{{ item.h_deb }} - {{ item.h_fin }}</span></td>
+          <td style="font-weight: 700; color: #1e3a8a;">{{ item.matiere }}</td>
+          <td><span class="badge badge-success">{{ item.groupe }}</span></td>
+          <td>{{ item.salle|default:"-" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <i class="fa-solid fa-calendar-xmark"></i>
+    <p>Aucune matière enregistrée pour cette sélection ou veuillez sélectionner les critères de recherche.</p>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}

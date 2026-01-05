@@ -1,0 +1,284 @@
+{% extends 'base_admin.html' %}
+
+{% block page_title %}Gestion des Séances - Emploi du Temps{% endblock %}
+{% block nav_emploi %}active{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center;">
+    <div>
+        <h1 style="font-size: 1.8rem; color: var(--primary); margin-bottom: 0.5rem;">
+            <i class="fa-solid fa-calendar-gear"></i> Gestion des Séances
+        </h1>
+        <p style="color: #64748b;">Ajoutez, modifiez ou supprimez les séances de cours.</p>
+    </div>
+    <a href="{% url 'Dadmin_emploi' %}" class="btn"
+        style="text-decoration: none; background: var(--secondary); display: flex; align-items: center; gap: 8px; padding: 10px 15px; border-radius: 8px; color: white;">
+        <i class="fa-solid fa-arrow-left"></i> Retour au Tableau
+    </a>
+</div>
+
+{% if success %}
+<div class="alert alert-success"
+    style="background:#dcfce7; color:#166534; padding:15px; border-radius:8px; margin-bottom:20px; border:1px solid #bbf7d0;">
+    <i class="fa-solid fa-circle-check"></i> {{ success }}
+</div>
+{% endif %}
+
+{% if error %}
+<div class="alert alert-danger"
+    style="background:#fee2e2; color:#991b1b; padding:15px; border-radius:8px; margin-bottom:20px; border:1px solid #fecaca;">
+    <i class="fa-solid fa-triangle-exclamation"></i> {{ error }}
+</div>
+{% endif %}
+
+<div class="card-panel" style="margin-bottom: 25px;">
+    <h3 style="font-size: 1.1rem; margin-bottom: 20px; color: var(--secondary);">
+        <i class="fa-solid fa-filter"></i> Sélection du Groupe
+    </h3>
+    <form method="get" id="filterForm"
+        style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; align-items: end;">
+        <div>
+            <label style="display:block; margin-bottom:8px; font-weight:600; font-size: 0.9rem;">Spécialité</label>
+            <select name="specialite" class="form-control" onchange="this.form.submit()">
+                <option value="">-- Sélectionner --</option>
+                {% for s in specialites %}
+                <option value="{{ s.0 }}" {% if s.0 == selected_spec %}selected{% endif %}>{{ s.1 }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label style="display:block; margin-bottom:8px; font-weight:600; font-size: 0.9rem;">Niveau</label>
+            <select name="niveau" class="form-control" onchange="this.form.submit()">
+                <option value="">-- Sélectionner --</option>
+                {% for n in niveaux %}
+                <option value="{{ n.0 }}" {% if n.0 == selected_niv %}selected{% endif %}>{{ n.1 }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label style="display:block; margin-bottom:8px; font-weight:600; font-size: 0.9rem;">Groupe</label>
+            <select name="groupe" class="form-control" onchange="this.form.submit()">
+                <option value="">-- Sélectionner --</option>
+                {% for g in groupes %}
+                <option value="{{ g.0 }}" {% if g.0 == selected_grp %}selected{% endif %}>{{ g.1 }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div style="display: flex; gap: 10px;">
+            {% if selected_grp %}
+            <button type="button" class="btn" onclick="openAddModal()"
+                style="white-space: nowrap; padding: 10px 15px; border-radius: 8px; background: linear-gradient(to right, #4f46e5, #3b82f6); color: white; border: none; cursor: pointer;">
+                <i class="fa-solid fa-plus"></i> Nouvelle Séance
+            </button>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+{% if selected_grp %}
+<div class="card-panel" style="padding: 0; overflow: hidden;">
+    <div
+        style="padding: 20px; background: #fafafa; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
+        <h3 style="font-size: 1.1rem; color: var(--secondary); margin: 0;">
+            Séances pour le groupe : <span style="color: var(--primary);">{{ groupe_nom }}</span>
+        </h3>
+        <span
+            style="background: #e0f2fe; color: #0369a1; padding: 4px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: 600;">
+            {{ emploi|length }} séances programmées
+        </span>
+    </div>
+
+    <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse;">
+            <thead>
+                <tr style="background: #f8fafc; text-align: left;">
+                    <th style="padding: 15px; border-bottom: 2px solid #e2e8f0;">Jour</th>
+                    <th style="padding: 15px; border-bottom: 2px solid #e2e8f0;">Horaires</th>
+                    <th style="padding: 15px; border-bottom: 2px solid #e2e8f0;">Matière</th>
+                    <th style="padding: 15px; border-bottom: 2px solid #e2e8f0;">Salle</th>
+                    <th style="padding: 15px; border-bottom: 2px solid #e2e8f0;">Enseignant</th>
+                    <th style="padding: 15px; border-bottom: 2px solid #e2e8f0; text-align: center;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in emploi %}
+                <tr style="border-bottom: 1px solid #f1f5f9; transition: background 0.2s;">
+                    <td style="padding: 15px; font-weight: 600; color: var(--secondary);">{{ item.1 }}</td>
+                    <td style="padding: 15px;">
+                        <span
+                            style="background: #f1f5f9; color: #475569; padding: 4px 10px; border-radius: 6px; font-size: 0.9rem; font-family: monospace;">
+                            {{ item.2 }} - {{ item.3 }}
+                        </span>
+                    </td>
+                    <td style="padding: 15px;">
+                        <div style="font-weight: 600; color: #1e293b;">{{ item.4 }}</div>
+                        <div style="font-size: 0.75rem; color: #94a3b8;">Code: {{ item.5 }}</div>
+                    </td>
+                    <td style="padding: 15px;">
+                        {% if item.6 %}
+                        <span style="color: var(--primary); font-weight: 600;"><i class="fa-solid fa-location-dot"></i>
+                            {{ item.6 }}</span>
+                        {% else %}
+                        <span style="color: #cbd5e1; font-style: italic;">Non spécifiée</span>
+                        {% endif %}
+                    </td>
+                    <td style="padding: 15px;">
+                        {% if item.7 %}
+                        <span style="font-weight: 500; color: #475569;">{{ item.7 }}</span>
+                        {% else %}
+                        <span style="color: #cbd5e1; font-style: italic;">Non spécifié</span>
+                        {% endif %}
+                    </td>
+                    <td style="padding: 15px; text-align: center;">
+                        <div style="display: flex; gap: 10px; justify-content: center;">
+                            <button type="button" class="btn-icon"
+                                onclick="openEditModal('{{ item.0 }}', '{{ item.1 }}', '{{ item.2 }}', '{{ item.3 }}', '{{ item.4 }}', '{{ item.6 }}', '{{ item.5 }}', '{{ item.7 }}')"
+                                style="color: #2563eb; background: #eff6ff; border: 1px solid #bfdbfe; padding: 8px; border-radius: 6px; cursor: pointer;">
+                                <i class="fa-solid fa-pen"></i>
+                            </button>
+                            <form method="post"
+                                onsubmit="return confirm('Voulez-vous vraiment supprimer cette séance ?')">
+                                {% csrf_token %}
+                                <input type="hidden" name="delete_heure" value="1">
+                                <input type="hidden" name="id_emploi" value="{{ item.0 }}">
+                                <button type="submit" class="btn-icon"
+                                    style="color: #dc2626; background: #fef2f2; border: 1px solid #fecaca; padding: 8px; border-radius: 6px; cursor: pointer;">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" style="padding: 40px; text-align: center; color: #94a3b8;">
+                        <i class="fa-solid fa-calendar-xmark"
+                            style="font-size: 3rem; margin-bottom: 15px; opacity: 0.3;"></i>
+                        <p>Aucune séance enregistrée pour ce groupe.</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="card-panel"
+    style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 300px; color: #94a3b8;">
+    <i class="fa-solid fa-hand-pointer" style="font-size: 3rem; margin-bottom: 20px; opacity: 0.2;"></i>
+    <p>Veuillez sélectionner une spécialité, un niveau et un groupe pour gérer les séances.</p>
+</div>
+{% endif %}
+
+<!-- MODAL: AJOUT / MODIF -->
+<div id="sessionModal"
+    style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000; justify-content:center; align-items:center;">
+    <div
+        style="background:white; padding:30px; border-radius:12px; width:500px; max-width: 90%; box-shadow:0 20px 25px -5px rgba(0,0,0,0.1);">
+        <h2 id="modalTitle" style="margin-bottom:20px; font-size:1.3rem; color:var(--primary);">Nouvelle Séance</h2>
+        <form method="post" id="sessionForm">
+            {% csrf_token %}
+            <input type="hidden" name="save_heure" value="1">
+            <input type="hidden" name="id_emploi_mod" id="id_emploi_mod" value="">
+            <input type="hidden" name="groupe_id" value="{{ selected_grp }}">
+
+            <div style="margin-bottom:15px;">
+                <label style="display:block; margin-bottom:5px; font-weight:600;">Matière</label>
+                <select name="matiere_id" id="matiere_id" class="form-control" required>
+                    <option value="">-- Sélectionner une matière --</option>
+                    {% for m in matieres %}
+                    <option value="{{ m.0 }}">{{ m.1 }} ({{ m.2 }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div style="margin-bottom:15px;">
+                <label style="display:block; margin-bottom:5px; font-weight:600;">Jour</label>
+                <select name="jour" id="jour" class="form-control" required>
+                    <option value="LUNDI">Lundi</option>
+                    <option value="MARDI">Mardi</option>
+                    <option value="MERCREDI">Mercredi</option>
+                    <option value="JEUDI">Jeudi</option>
+                    <option value="VENDREDI">Vendredi</option>
+                    <option value="SAMEDI">Samedi</option>
+                    <option value="DIMANCHE">Dimanche</option>
+                </select>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+                <div>
+                    <label style="display:block; margin-bottom:5px; font-weight:600;">Début (24h)</label>
+                    <input type="text" name="h_deb" id="h_deb" class="form-control" placeholder="HH:MM (ex: 14:30)"
+                        pattern="([01]?[0-9]|2[0-3]):[0-5][0-9]" required title="Format 24h: HH:MM">
+                </div>
+                <div>
+                    <label style="display:block; margin-bottom:5px; font-weight:600;">Fin (24h)</label>
+                    <input type="text" name="h_fin" id="h_fin" class="form-control" placeholder="HH:MM (ex: 16:00)"
+                        pattern="([01]?[0-9]|2[0-3]):[0-5][0-9]" required title="Format 24h: HH:MM">
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+                <div>
+                    <label style="display:block; margin-bottom:5px; font-weight:600;">Salle</label>
+                    <input type="text" name="salle" id="salle" class="form-control" placeholder="Ex: Salle 102">
+                </div>
+                <div>
+                    <label style="display:block; margin-bottom:5px; font-weight:600;">Enseignant</label>
+                    <input type="text" name="enseignant" id="enseignant" class="form-control"
+                        placeholder="Nom de l'enseignant">
+                </div>
+            </div>
+
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+                <button type="button" class="btn"
+                    style="background:#64748b; color: white; padding: 10px 15px; border: none; border-radius: 8px; cursor: pointer;"
+                    onclick="closeModal()">Annuler</button>
+                <button type="submit" class="btn"
+                    style="background: linear-gradient(to right, #4f46e5, #3b82f6); color: white; padding: 10px 15px; border: none; border-radius: 8px; cursor: pointer;">Enregistrer</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openAddModal() {
+        document.getElementById('modalTitle').innerText = "Nouvelle Séance";
+        document.getElementById('id_emploi_mod').value = "";
+        document.getElementById('sessionForm').reset();
+        document.getElementById('matiere_id').selectedIndex = 0;
+        document.getElementById('sessionModal').style.display = 'flex';
+    }
+
+    function openEditModal(id, jour, hdeb, hfin, matNom, salle, matCode, enseignant) {
+        document.getElementById('modalTitle').innerText = "Modifier la Séance";
+        document.getElementById('id_emploi_mod').value = id;
+        document.getElementById('jour').value = jour;
+        document.getElementById('h_deb').value = hdeb;
+        document.getElementById('h_fin').value = hfin;
+        document.getElementById('salle').value = salle || "";
+        document.getElementById('enseignant').value = enseignant || "";
+
+        // Set matiere by matching the code
+        const matSelect = document.getElementById('matiere_id');
+        for (let i = 0; i < matSelect.options.length; i++) {
+            if (matSelect.options[i].text.includes(matCode)) {
+                matSelect.selectedIndex = i;
+                break;
+            }
+        }
+
+        document.getElementById('sessionModal').style.display = 'flex';
+    }
+
+    function closeModal() {
+        document.getElementById('sessionModal').style.display = 'none';
+    }
+
+    window.onclick = function (event) {
+        if (event.target == document.getElementById('sessionModal')) {
+            closeModal();
+        }
+    }
+</script>
+{% endblock %}

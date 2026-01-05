@@ -1,0 +1,483 @@
+{% extends 'base_admin.html' %}
+
+{% block page_title %}Gestion des Étudiants{% endblock %}
+{% block nav_etudiants %}active{% endblock %}
+
+{% block content %}
+
+<!-- SUCCESS ALERT -->
+{% if success %}
+<div
+    style="background:#dcfce7; color:#166534; padding:15px; border-radius:8px; margin-bottom:20px; border:1px solid #bbf7d0;">
+    <i class="fa-solid fa-circle-check"></i> Étudiant enregistré avec succès !
+</div>
+{% endif %}
+
+<!-- ERROR ALERT -->
+{% if error %}
+<div
+    style="background:#fee2e2; color:#991b1b; padding:15px; border-radius:8px; margin-bottom:20px; border:1px solid #fecaca;">
+    <i class="fa-solid fa-triangle-exclamation"></i> {{ error }}
+</div>
+{% endif %}
+
+<!-- TOGGLE BUTTON -->
+<div style="margin-bottom: 15px; display: flex; justify-content: flex-end;">
+    <button id="toggleFormBtn" class="btn"
+        style="background: var(--primary); color: white; border: none; padding: 8px 15px; border-radius: 6px; cursor: pointer;">
+        <i class="fa-solid fa-eye-slash"></i> Masquer le formulaire
+    </button>
+</div>
+
+<div id="mainLayout" class="grid-layout"
+    style="display:grid; grid-template-columns:350px 1fr; gap:25px; transition: all 0.3s ease;">
+
+    <!-- ADD FORM -->
+    <div id="form_container" class="card-panel"
+        style="height:fit-content; overflow: hidden; transition: all 0.3s ease;">
+        <h3 style="margin-bottom:15px; font-size:1rem; color:var(--primary);">
+            <i class="fa-solid fa-user-plus"></i> Ajouter un étudiant
+        </h3>
+
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="add" value="1">
+
+            <div style="margin-bottom:10px;">
+                <label>Nom Complet</label>
+                <input type="text" name="nom" class="form-control" placeholder="Ex: Ahmed Mohamed"
+                    value="{{ sticky.nom }}" required>
+            </div>
+
+            <div style="margin-bottom:10px;">
+                <label>Matricule</label>
+                <input type="text" name="matricule" class="form-control" placeholder="I12345" value="{{ sticky.mat }}"
+                    required>
+            </div>
+
+            <div style="margin-bottom:10px;">
+                <label>N° National</label>
+                <input type="text" name="numero_national" class="form-control" placeholder="10 chiffres"
+                    value="{{ sticky.nn }}" required>
+            </div>
+
+            <div style="margin-bottom:10px;">
+                <label>Email</label>
+                <input type="email" name="email" class="form-control" placeholder="email@exemple.com"
+                    value="{{ sticky.em }}" required>
+            </div>
+
+            <div style="margin-bottom:10px;">
+                <label>Spécialité</label>
+                <select id="add_spec" name="specialite" class="form-control" onchange="filterAddGroups()">
+                    <option value="">-- Sélectionner Spécialité --</option>
+                    {% for s in specialites %}
+                    <option value="{{ s.0 }}" {% if s.0|stringformat:"s" == selected_specialite|stringformat:"s" %}selected{% endif %}>{{ s.1 }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div style="margin-bottom:10px;">
+                <label>Niveau</label>
+                <select id="add_niv" name="niveau" class="form-control" onchange="filterAddGroups()">
+                    <option value="">-- Sélectionner Niveau --</option>
+                    {% for n in niveaux %}
+                    <option value="{{ n.0 }}" {% if n.0|stringformat:"s" == selected_niveau|stringformat:"s" %}selected{% endif %}>{{ n.1 }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div style="margin-bottom:15px;">
+                <label>Groupe</label>
+                <select name="id_groupe" id="add_groupe" class="form-control" required>
+                    <option value="">-- Sélectionner Groupe --</option>
+                    {% for g in groupes %}
+                    <option value="{{ g.0 }}">{{ g.1 }}</option>
+                    {% endfor %}
+                </select>
+                <small style="color: #64748b;">Utilisez les filtres ci-dessus pour limiter aux groupes
+                    correspondants</small>
+            </div>
+
+            <button type="submit" class="btn" style="width:100%;">Enregistrer l'étudiant</button>
+        </form>
+
+        <script>
+            function filterAddGroups() {
+                const spec = document.getElementById('add_spec').value;
+                const niv = document.getElementById('add_niv').value;
+
+                // Get current input values to preserve them during reload
+                const nom = document.querySelector('input[name="nom"]').value;
+                const mat = document.querySelector('input[name="matricule"]').value;
+                const nn = document.querySelector('input[name="numero_national"]').value;
+                const em = document.querySelector('input[name="email"]').value;
+
+                if (spec && niv) {
+                    const url = new URL(window.location.href);
+                    url.searchParams.set('specialite', spec);
+                    url.searchParams.set('niveau', niv);
+                    // Add current values as query params
+                    if (nom) url.searchParams.set('nom', nom);
+                    if (mat) url.searchParams.set('mat', mat);
+                    if (nn) url.searchParams.set('nn', nn);
+                    if (em) url.searchParams.set('em', em);
+
+                    window.location.href = url.toString();
+                }
+            }
+        </script>
+    </div>
+
+    <!-- LIST -->
+    <div style="display:flex; flex-direction:column; gap:20px;">
+
+        <!-- FILTER -->
+        <div class="card-panel">
+            <form method="get" style="display:flex; gap:15px; flex-wrap:wrap; align-items: flex-end;">
+                <div style="flex:1; min-width: 150px;">
+                    <label
+                        style="font-weight: 600; color: var(--secondary); margin-bottom: 5px; display: block;">Spécialité</label>
+                    <select name="specialite" class="form-control" onchange="resetGroupAndSubmit(this)">
+                        <option value="">-- Tout --</option>
+                        {% for s in specialites %}
+                        <option value="{{ s.0 }}" {% if s.0 == selected_specialite %}selected{% endif %}>
+                            {{ s.1 }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div style="flex:1; min-width: 150px;">
+                    <label
+                        style="font-weight: 600; color: var(--secondary); margin-bottom: 5px; display: block;">Niveau</label>
+                    <select name="niveau" class="form-control" onchange="resetGroupAndSubmit(this)">
+                        <option value="">-- Tout --</option>
+                        {% for n in niveaux %}
+                        <option value="{{ n.0 }}" {% if n.0 == selected_niveau %}selected{% endif %}>
+                            {{ n.1 }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div style="flex:1; min-width: 150px;">
+                    <label
+                        style="font-weight: 600; color: var(--secondary); margin-bottom: 5px; display: block;">Groupe</label>
+                    <select name="groupe" class="form-control" onchange="this.form.submit()">
+                        <option value="">-- Tout --</option>
+                        {% for g in groupes %}
+                        <option value="{{ g.0 }}" {% if g.0 == selected_groupe %}selected{% endif %}>
+                            {{ g.1 }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div style="flex:1; min-width: 200px;">
+                    <label
+                        style="font-weight: 600; color: var(--secondary); margin-bottom: 5px; display: block;">Recherche</label>
+                    <input type="text" name="search_matricule" value="{{ search_term }}" class="form-control"
+                        placeholder="Nom ou Matricule..." onkeypress="if(event.key === 'Enter') this.form.submit()">
+                </div>
+
+                <button type="submit" class="btn" style="padding: 10px 20px;">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                </button>
+                <a href="?" class="btn" style="background: #94a3b8; padding: 10px 20px;" title="Réinitialiser">
+                    <i class="fa-solid fa-rotate-left"></i>
+                </a>
+            </form>
+        </div>
+
+        <!-- TABLE -->
+        <div class="card-panel" style="overflow-x: auto;">
+            <table style="width: 100%; min-width: 1200px; border-collapse: separate; border-spacing: 0;">
+                <thead>
+                    <tr style="background: linear-gradient(to right, #f8fafc, #f1f5f9);">
+                        <th style="padding: 15px; border-bottom: 2px solid #e2e8f0; text-align: left; color: #334155; font-weight: 700; min-width: 180px;">Nom Complet</th>
+                        <th style="padding: 15px; border-bottom: 2px solid #e2e8f0; text-align: left; color: #334155; font-weight: 700; min-width: 100px;">Matricule</th>
+                        <th style="padding: 15px; border-bottom: 2px solid #e2e8f0; text-align: left; color: #334155; font-weight: 700; min-width: 130px;">N° National</th>
+                        <th style="padding: 15px; border-bottom: 2px solid #e2e8f0; text-align: left; color: #334155; font-weight: 700; min-width: 120px;">Établissement</th>
+                        <th style="padding: 15px; border-bottom: 2px solid #e2e8f0; text-align: left; color: #334155; font-weight: 700; min-width: 220px;">Email</th>
+                        <th style="padding: 15px; border-bottom: 2px solid #e2e8f0; text-align: left; color: #334155; font-weight: 700; min-width: 150px;">Groupe</th>
+                        <th style="padding: 15px; border-bottom: 2px solid #e2e8f0; text-align: left; color: #334155; font-weight: 700; min-width: 120px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for e in etudiants %}
+                    <tr style="border-bottom: 1px solid #f1f5f9; transition: background 0.2s ease;">
+                        <form method="post" id="form-{{ e.0 }}">
+                            {% csrf_token %}
+                            <input type="hidden" name="id_etudiant" value="{{ e.0 }}">
+
+                            <td style="padding: 15px;">
+                                <div style="font-weight: 600; color: #1e293b; line-height: 1.4;">{{ e.3 }}</div>
+                                <input type="hidden" name="nom" value="{{ e.3 }}">
+                            </td>
+                            <td style="padding: 15px;">
+                                <span style="display: inline-block; background: #10b981; color: white; padding: 4px 10px; border-radius: 20px; font-size: 0.85rem; font-weight: 600;">{{ e.1 }}</span>
+                            </td>
+                            <td style="padding: 15px;">
+                                <div style="font-family: 'Courier New', monospace; color: #4f46e5; font-weight: 700; letter-spacing: 0.5px; background: #f0f9ff; padding: 6px 10px; border-radius: 6px; border: 1px solid #dbeafe;">
+                                    {{ e.2 }}
+                                </div>
+                            </td>
+                            <td style="padding: 15px;">
+                                <div style="display: flex; align-items: center; gap: 8px;">
+                                    <div style="width: 8px; height: 8px; background: #3b82f6; border-radius: 50%;"></div>
+                                    <span style="color: #475569; font-weight: 600; font-size: 0.9rem;">ISCAE</span>
+                                </div>
+                            </td>
+                            <td style="padding: 15px;">
+                                <div style="color: #475569; word-break: break-word; padding: 8px; background: #f8fafc; border-radius: 6px; border: 1px solid #f1f5f9; font-size: 0.9rem;">
+                                    {{ e.4 }}
+                                </div>
+                                <input type="hidden" name="email" value="{{ e.4 }}">
+                            </td>
+                            <td style="padding: 15px;">
+                                <div style="display: flex; flex-direction: column; gap: 4px; align-items: center;">
+                                    <span style="background: linear-gradient(to right, #e0f2fe, #f0f9ff); color: #0369a1; padding: 6px 12px; border-radius: 6px; border: 1px solid #bae6fd; font-weight: 800; font-size: 1.1rem; width: 60px; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
+                                        {{ e.5 }}
+                                    </span>
+                                    <div style="color: #64748b; font-size: 0.8rem; text-align: center; line-height: 1.3;">
+                                        <div style="font-weight: 600; color: #475569;">{{ e.6 }}</div>
+                                        <div style="font-style: italic; color: #94a3b8;">{{ e.7 }}</div>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <td style="padding: 15px;">
+                                <div style="display: flex; gap: 8px; justify-content: center;">
+                                    <button type="button" class="btn-icon"
+                                        onclick="openEditModal('{{ e.0 }}', '{{ e.1 }}', '{{ e.2 }}', '{{ e.3 }}', '{{ e.4 }}', '{{ e.8 }}', '{{ e.9 }}', '{{ e.10 }}')"
+                                        style="background: linear-gradient(to right, #eff6ff, #dbeafe); color: #2563eb; border: 1px solid #bfdbfe; padding: 10px; border-radius: 8px; cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; justify-content: center;"
+                                        title="Modifier">
+                                        <i class="fa-solid fa-pen-to-square"></i>
+                                    </button>
+                                    <button type="submit" name="delete" value="1" class="btn-icon"
+                                        style="background: linear-gradient(to right, #fef2f2, #fee2e2); color: #dc2626; border: 1px solid #fecaca; padding: 10px; border-radius: 8px; cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; justify-content: center;"
+                                        onclick="return confirm('Supprimer définitivement {{ e.3 }} ?')"
+                                        title="Supprimer">
+                                        <i class="fa-solid fa-trash-can"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </form>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" style="text-align:center; padding: 40px; color:#94a3b8;">
+                            <div style="display: flex; flex-direction: column; align-items: center; gap: 15px;">
+                                <i class="fa-solid fa-users-slash" style="font-size: 3rem; color: #cbd5e1;"></i>
+                                <div style="font-size: 1.1rem; color: #64748b; font-weight: 500;">Aucun étudiant trouvé.</div>
+                                <small style="color: #94a3b8;">Essayez de modifier vos critères de recherche</small>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    const container = document.getElementById('form_container');
+    const layout = document.getElementById('mainLayout');
+    const toggleBtn = document.getElementById('toggleFormBtn');
+
+    function applyDisplayState(isHidden) {
+        if (isHidden) {
+            container.style.display = 'none';
+            layout.style.gridTemplateColumns = '1fr';
+            toggleBtn.innerHTML = '<i class="fa-solid fa-eye"></i> Afficher le formulaire';
+        } else {
+            container.style.display = 'block';
+            layout.style.gridTemplateColumns = '350px 1fr';
+            toggleBtn.innerHTML = '<i class="fa-solid fa-eye-slash"></i> Masquer le formulaire';
+        }
+    }
+
+    const savedState = localStorage.getItem('hideAddForm') === 'true';
+    applyDisplayState(savedState);
+
+    toggleBtn.addEventListener('click', function () {
+        const isCurrentlyHidden = container.style.display === 'none';
+        const newState = !isCurrentlyHidden;
+        applyDisplayState(newState);
+        localStorage.setItem('hideAddForm', newState);
+    });
+
+    function resetGroupAndSubmit(select) {
+        const groupSelect = document.querySelector('select[name="groupe"]');
+        if (groupSelect) groupSelect.value = "";
+        select.form.submit();
+    }
+</script>
+
+<!-- EDIT MODAL -->
+<div id="editModal"
+    style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000; justify-content:center; align-items:center; backdrop-filter: blur(4px);">
+    <div class="card-panel" style="width:100%; max-width:450px; position:relative; animation: slideDown 0.3s ease;">
+        <button onclick="closeEditModal()"
+            style="position:absolute; top:15px; right:15px; border:none; background:none; font-size:1.5rem; cursor:pointer; color:#94a3b8;">&times;</button>
+
+        <h3 style="margin-bottom:20px; color:var(--primary);">
+            <i class="fa-solid fa-user-pen"></i> Modifier l'étudiant
+        </h3>
+
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="update" value="1">
+            <input type="hidden" name="id_etudiant" id="edit_id">
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+                <div>
+                    <label style="font-weight:600; display:block; margin-bottom:5px;">Matricule</label>
+                    <input type="text" name="matricule" id="edit_mat" class="form-control" required>
+                </div>
+                <div>
+                    <label style="font-weight:600; display:block; margin-bottom:5px;">N° National</label>
+                    <input type="text" name="numero_national" id="edit_nn" class="form-control" required>
+                </div>
+            </div>
+
+            <div style="margin-bottom:15px;">
+                <label style="font-weight:600; display:block; margin-bottom:5px;">Nom Complet</label>
+                <input type="text" name="nom" id="edit_nom" class="form-control" required>
+            </div>
+
+            <div style="margin-bottom:15px;">
+                <label style="font-weight:600; display:block; margin-bottom:5px;">Email</label>
+                <input type="email" name="email" id="edit_email" class="form-control" required>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+                <div>
+                    <label style="font-weight:600; display:block; margin-bottom:5px;">Spécialité</label>
+                    <select id="edit_spec" class="form-control" onchange="filterEditGroups()">
+                        {% for s in specialites %}
+                        <option value="{{ s.0 }}">{{ s.1 }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label style="font-weight:600; display:block; margin-bottom:5px;">Niveau</label>
+                    <select id="edit_niv" class="form-control" onchange="filterEditGroups()">
+                        {% for n in niveaux %}
+                        <option value="{{ n.0 }}">{{ n.1 }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div style="margin-bottom:20px;">
+                <label style="font-weight:600; display:block; margin-bottom:5px;">Groupe (Section)</label>
+                <select name="id_groupe" id="edit_group" class="form-control" required>
+                    {% for g in all_groupes %}
+                    <option value="{{ g.0 }}" data-spec="{{ g.2 }}" data-niv="{{ g.3 }}">{{ g.1 }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div style="display:flex; gap:10px;">
+                <button type="button" onclick="closeEditModal()" class="btn"
+                    style="flex:1; background:#f1f5f9; color:#475569;">Annuler</button>
+                <button type="submit" class="btn" style="flex:1;">Enregistrer</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+    @keyframes slideDown {
+        from {
+            transform: translateY(-30px);
+            opacity: 0;
+        }
+
+        to {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    }
+
+    .btn-icon:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        transition: all 0.2s ease;
+    }
+
+    /* Zebra striping for table rows */
+    tbody tr:nth-child(even) {
+        background: #f8fafc;
+    }
+
+    tbody tr:hover {
+        background: #f0f9ff;
+        transform: translateY(-1px);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+</style>
+
+<script>
+    function openEditModal(id, mat, nn, nom, email, grp_id, spec_id, niv_id) {
+        document.getElementById('edit_id').value = id;
+        document.getElementById('edit_mat').value = mat;
+        document.getElementById('edit_nn').value = nn;
+        document.getElementById('edit_nom').value = nom;
+        document.getElementById('edit_email').value = email;
+
+        document.getElementById('edit_spec').value = spec_id;
+        document.getElementById('edit_niv').value = niv_id;
+
+        // Filter groups first before selecting the current group
+        filterEditGroups();
+        document.getElementById('edit_group').value = grp_id;
+
+        document.getElementById('editModal').style.display = 'flex';
+    }
+
+    function filterEditGroups() {
+        const specId = document.getElementById('edit_spec').value;
+        const nivId = document.getElementById('edit_niv').value;
+        const groupSelect = document.getElementById('edit_group');
+        const options = groupSelect.options;
+
+        let firstVisible = null;
+        for (let i = 0; i < options.length; i++) {
+            const opt = options[i];
+            const optSpec = opt.getAttribute('data-spec');
+            const optNiv = opt.getAttribute('data-niv');
+
+            if (optSpec == specId && optNiv == nivId) {
+                opt.style.display = 'block';
+                if (!firstVisible) firstVisible = opt.value;
+            } else {
+                opt.style.display = 'none';
+            }
+        }
+
+        // If the current group is hidden, select the first visible one
+        const currentVal = groupSelect.value;
+        const currentOpt = groupSelect.querySelector(`option[value="${currentVal}"]`);
+        if (currentOpt && currentOpt.style.display === 'none') {
+            groupSelect.value = firstVisible || "";
+        }
+    }
+
+    function closeEditModal() {
+        document.getElementById('editModal').style.display = 'none';
+    }
+
+    // Close on outside click
+    window.onclick = function (event) {
+        if (event.target == document.getElementById('editModal')) {
+            closeEditModal();
+        }
+    }
+</script>
+
+{% endblock %}

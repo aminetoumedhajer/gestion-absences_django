@@ -1,0 +1,215 @@
+{% extends 'base_admin.html' %}
+
+{% block title %}Opérations - Gestion Absences{% endblock %}
+{% block nav_ops %}active{% endblock %}
+
+{% block content %}
+
+<div class="card-panel">
+    <h2>🔍 Historique des Opérations</h2>
+    
+    <!-- فورم البحث المبسطة -->
+    <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+        <h4 style="color: var(--primary); margin-bottom: 15px;">
+            <i class="fa-solid fa-filter"></i> Filtres
+        </h4>
+        
+        <form method="get" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+            <!-- تاريخ البداية -->
+            <div>
+                <label style="display:block; font-size:0.9rem; font-weight:600; margin-bottom:5px;">Date début</label>
+                <input type="date" name="date_debut" class="form-control" value="{{ selected_date_debut }}">
+            </div>
+            
+            <!-- تاريخ النهاية -->
+            <div>
+                <label style="display:block; font-size:0.9rem; font-weight:600; margin-bottom:5px;">Date fin</label>
+                <input type="date" name="date_fin" class="form-control" value="{{ selected_date_fin }}" max="{{ today }}">
+            </div>
+            
+            <!-- نوع العملية -->
+            <div>
+                <label style="display:block; font-size:0.9rem; font-weight:600; margin-bottom:5px;">Type d'opération</label>
+                <select name="type" class="form-control">
+                    <option value="">Tous les types</option>
+                    {% for op_type in operation_types %}
+                    <option value="{{ op_type }}" {% if selected_type == op_type %}selected{% endif %}>
+                        {{ op_type }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <!-- دور المستخدم -->
+            <div>
+                <label style="display:block; font-size:0.9rem; font-weight:600; margin-bottom:5px;">Rôle utilisateur</label>
+                <select name="role" class="form-control">
+                    <option value="">Tous les rôles</option>
+                    <option value="ADMIN" {% if selected_role == 'ADMIN' %}selected{% endif %}>Admin</option>
+                    <option value="SURVEILLANT" {% if selected_role == 'SURVEILLANT' %}selected{% endif %}>Surveillant</option>
+                    <option value="SYSTEM" {% if selected_role == 'SYSTEM' %}selected{% endif %}>Système</option>
+                </select>
+            </div>
+            
+            <!-- أزرار -->
+            <div style="display: flex; gap: 10px; align-items: flex-end;">
+                <button type="submit" class="btn">
+                    <i class="fa-solid fa-search"></i> Rechercher
+                </button>
+                <a href="?" class="btn" style="background: #95a5a6;">
+                    <i class="fa-solid fa-eraser"></i> Effacer
+                </a>
+            </div>
+        </form>
+    </div>
+    
+    <!-- عرض النتائج -->
+    {% if ops %}
+    <div style="margin-bottom: 15px; padding: 10px; background: #e8f5e9; border-radius: 5px;">
+        <strong><i class="fa-solid fa-chart-bar"></i> Résultats:</strong>
+        {{ ops|length }} opération(s) trouvée(s)
+    </div>
+    {% endif %}
+    
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Date / Heure</th>
+                <th>Action</th>
+                <th>Utilisateur</th>
+                <th>Type</th>
+                <th>Description</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for op in ops %}
+            <tr>
+                <!-- التاريخ والوقت -->
+                <td style="white-space: nowrap;">
+                    <i class="fa-solid fa-calendar-day"></i> {{ op.date_heure }}
+                </td>
+                
+                <!-- أيقونة العملية -->
+                <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <i class="fa-solid {{ op.action_icon }}" 
+                           style="color: {{ op.action_color }}; font-size: 1.2rem;"></i>
+                        <span style="font-weight: bold; color: {{ op.action_color }};">
+                            {% if 'ADD' in op.type or 'AJOUT' in op.type %}
+                                Ajout
+                            {% elif 'MOD' in op.type or 'EDIT' in op.type %}
+                                Modification
+                            {% elif 'DEL' in op.type or 'SUPP' in op.type %}
+                                Suppression
+                            {% elif 'PRINT' in op.type or 'IMPRIM' in op.type %}
+                                Impression
+                            {% elif 'PRESENCE' in op.type or 'ABSENCE' in op.type %}
+                                Présence/Absence
+                            {% elif 'LOGIN' in op.type %}
+                                Connexion
+                            {% else %}
+                                Action
+                            {% endif %}
+                        </span>
+                    </div>
+                </td>
+                
+                <!-- المستخدم والدور -->
+                <td>
+                    <div style="display: flex; flex-direction: column;">
+                        <strong>{{ op.username }}</strong>
+                        <small style="color: #7f8c8d;">
+                            {% if op.user_role == 'ADMIN' %}
+                            <span style="color: #e74c3c; font-weight: bold;">
+                                <i class="fa-solid fa-user-shield"></i> ADMIN
+                            </span>
+                            {% elif op.user_role == 'SURVEILLANT' %}
+                            <span style="color: #3498db; font-weight: bold;">
+                                <i class="fa-solid fa-user-check"></i> SURVEILLANT
+                            </span>
+                            {% else %}
+                            <span style="color: #95a5a6;">
+                                <i class="fa-solid fa-robot"></i> SYSTEM
+                            </span>
+                            {% endif %}
+                        </small>
+                    </div>
+                </td>
+                
+                <!-- نوع العملية -->
+                <td>
+                    <span style="background: #ecf0f1; padding: 3px 8px; border-radius: 4px; font-family: monospace;">
+                        {{ op.type }}
+                    </span>
+                </td>
+                
+                <!-- الوصف -->
+                <td>{{ op.description }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="5" style="text-align: center; padding: 40px; color: #777;">
+                    <i class="fa-solid fa-inbox" style="font-size: 2rem; margin-bottom: 10px;"></i>
+                    <br>
+                    Aucune opération trouvée avec ces critères.
+                    {% if selected_date_debut or selected_date_fin or selected_type or selected_role %}
+                    <br>
+                    <small>Essayez d'élargir vos critères de recherche.</small>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<style>
+    .table { 
+        border-collapse: collapse; 
+        width: 100%; 
+        margin-top: 20px;
+    }
+    .table th { 
+        background: var(--primary); 
+        color: white; 
+        padding: 12px 15px;
+        text-align: left;
+        font-weight: 600;
+    }
+    .table td { 
+        padding: 10px 15px; 
+        border-bottom: 1px solid #eee; 
+        vertical-align: middle;
+    }
+    .table tr:hover { 
+        background: #f9f9f9; 
+    }
+    .table tr:nth-child(even) {
+        background-color: #f8f9fa;
+    }
+    .btn {
+        background-color: var(--primary);
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 14px;
+        text-decoration: none;
+        display: inline-block;
+    }
+    .btn:hover {
+        background-color: var(--dark-bg);
+        text-decoration: none;
+        color: white;
+    }
+    .form-control {
+        width: 100%;
+        padding: 8px 12px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        font-size: 14px;
+    }
+</style>
+
+{% endblock %}

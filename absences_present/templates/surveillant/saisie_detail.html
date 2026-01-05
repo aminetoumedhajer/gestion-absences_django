@@ -1,0 +1,495 @@
+{% extends 'base_surveillant.html' %}
+
+{% block page_title %}Enregistrement détaillé{% endblock %}
+{% block nav_saisie %}active{% endblock %}
+
+{% block content %}
+<style>
+    .form-container {
+        background: white;
+        padding: 25px;
+        border-radius: 16px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+        border: 1px solid #e2e8f0;
+        margin-bottom: 30px;
+    }
+
+    .filter-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 15px;
+        margin-bottom: 25px;
+        align-items: end;
+    }
+
+    .filter-group label {
+        display: block;
+        font-size: 0.9rem;
+        font-weight: 600;
+        margin-bottom: 8px;
+        color: #475569;
+    }
+
+    .form-control {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        font-size: 0.9rem;
+        background: #f8fafc;
+    }
+
+    .form-control:focus {
+        border-color: #3b82f6;
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+
+    .btn-save {
+        background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+        color: white;
+        border: none;
+        padding: 15px 40px;
+        border-radius: 10px;
+        font-weight: 700;
+        cursor: pointer;
+        width: 100%;
+        margin-top: 25px;
+        transition: transform 0.2s;
+        font-size: 1rem;
+    }
+
+    .btn-save:hover {
+        transform: translateY(-2px);
+        opacity: 0.95;
+    }
+
+    .student-card {
+        background: #f8fafc;
+        border-left: 5px solid #3b82f6;
+        padding: 20px;
+        margin-bottom: 20px;
+        border-radius: 0 12px 12px 0;
+        border: 1px solid #e2e8f0;
+    }
+
+    .student-name {
+        font-weight: 700;
+        color: #1e293b;
+        margin-bottom: 15px;
+        display: block;
+        font-size: 1.1rem;
+    }
+
+    .student-matricule {
+        color: #64748b;
+        font-size: 0.9rem;
+        margin-left: 10px;
+    }
+
+    .subjects-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 15px;
+    }
+
+    .subject-item {
+        background: white;
+        padding: 15px;
+        border-radius: 10px;
+        border: 1px solid #e2e8f0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        transition: all 0.3s;
+    }
+
+    .subject-item:hover {
+        border-color: #3b82f6;
+        box-shadow: 0 2px 8px rgba(59, 130, 246, 0.1);
+    }
+
+    .subject-info {
+        flex: 1;
+    }
+
+    .subject-name {
+        font-weight: 600;
+        color: #1e293b;
+        margin-bottom: 5px;
+        font-size: 0.95rem;
+    }
+
+    .subject-time {
+        color: #64748b;
+        font-size: 0.85rem;
+    }
+
+    .subject-details {
+        color: #94a3b8;
+        font-size: 0.8rem;
+        margin-top: 3px;
+    }
+
+    .status-select {
+        padding: 8px 12px;
+        border-radius: 8px;
+        border: 2px solid #cbd5e1;
+        font-size: 0.9rem;
+        font-weight: 600;
+        min-width: 120px;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+
+    .status-select:focus {
+        outline: none;
+    }
+
+    .status-present {
+        border-color: #10b981;
+        color: #047857;
+        background: #f0fdf4;
+    }
+
+    .status-absent {
+        border-color: #ef4444;
+        color: #dc2626;
+        background: #fef2f2;
+    }
+
+    .status-none {
+        border-color: #cbd5e1;
+        color: #64748b;
+        background: #f8fafc;
+    }
+
+    .alert-message {
+        padding: 15px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+        border: 1px solid;
+    }
+
+    .alert-success {
+        background: #f0fdf4;
+        color: #047857;
+        border-color: #bbf7d0;
+    }
+
+    .alert-warning {
+        background: #fffbeb;
+        color: #b45309;
+        border-color: #fde68a;
+    }
+
+    .alert-error {
+        background: #fef2f2;
+        color: #dc2626;
+        border-color: #fecaca;
+    }
+
+    .debug-info {
+        background: #f1f5f9;
+        padding: 15px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+        font-size: 0.9rem;
+        color: #475569;
+    }
+
+    .debug-info strong {
+        color: #334155;
+    }
+</style>
+
+<div class="form-container">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+        <h3 style="margin: 0; color: #1e293b;">
+            <i class="fa-solid fa-pen-to-square"></i> Enregistrement détaillé des présences
+        </h3>
+        <div style="font-size: 0.9rem; color: #64748b;">
+            Date: <strong>{{ date_aujourdhui }}</strong>
+        </div>
+    </div>
+
+    {% if message %}
+    <div class="alert-message {% if 'succès' in message %}alert-success{% elif 'Erreur' in message %}alert-error{% else %}alert-warning{% endif %}">
+        <i class="fa-solid {% if 'succès' in message %}fa-check-circle{% elif 'Erreur' in message %}fa-exclamation-circle{% else %}fa-exclamation-triangle{% endif %}"></i>
+        {{ message }}
+    </div>
+    {% endif %}
+
+    <!-- معلومات التصحيح -->
+    {% if debug_info %}
+    <div class="debug-info">
+        <strong>Informations de débogage:</strong><br>
+        Groupes chargés: {{ groupes|length }} | 
+        Étudiants: {{ debug_info.num_students }} | 
+        Sessions: {{ debug_info.num_sessions }}<br>
+        Groupe ID: {{ debug_info.group_id }} | 
+        Jour: {{ debug_info.day }}
+    </div>
+    {% endif %}
+
+    <!-- فلترة البيانات -->
+    <form method="get" class="filter-row">
+        <div class="filter-group">
+            <label>Spécialité</label>
+            <select name="spec" class="form-control" onchange="this.form.submit()">
+                <option value="">-- Choisir --</option>
+                {% for s in specialites %}
+                <option value="{{ s.0 }}" {% if selected_spec == s.0|stringformat:"s" %}selected{% endif %}>
+                    {{ s.1 }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label>Niveau</label>
+            <select name="niv" class="form-control" onchange="this.form.submit()">
+                <option value="">-- Choisir --</option>
+                {% for n in niveaux %}
+                <option value="{{ n.0 }}" {% if selected_niv == n.0|stringformat:"s" %}selected{% endif %}>
+                    {{ n.1 }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label>Groupe</label>
+            <select name="grp" class="form-control" onchange="this.form.submit()">
+                <option value="">-- Choisir --</option>
+                {% for g in groupes %}
+                <option value="{{ g.0 }}" {% if selected_grp == g.0|stringformat:"s" %}selected{% endif %}>
+                    {{ g.1 }} ({{ g.3 }})
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label>Jour</label>
+            <select name="jour" class="form-control" onchange="this.form.submit()">
+                {% for j in days_list %}
+                <option value="{{ j }}" {% if selected_jour == j %}selected{% endif %}>
+                    {{ j }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <button type="submit" style="
+                background: #3b82f6;
+                color: white;
+                border: none;
+                padding: 10px 20px;
+                border-radius: 8px;
+                cursor: pointer;
+                font-weight: 600;
+                width: 100%;
+            ">
+                <i class="fa-solid fa-filter"></i> Filtrer
+            </button>
+        </div>
+    </form>
+
+    <!-- عرض المعلومات حول المواد -->
+        <!-- ... داخل loop الطلاب ... -->
+    {% for s in e.sessions %}
+    <div class="subject-item">
+        <div class="subject-info">
+            <div class="subject-name">{{ s.matiere }}</div>
+            <div class="subject-time">{{ s.h_deb }} - {{ s.h_fin }}</div>
+            {% if s.salle or s.enseignant %}
+            <div class="subject-details">
+                {% if s.salle %}{{ s.salle }}{% endif %}
+                {% if s.enseignant %} | {{ s.enseignant }}{% endif %}
+            </div>
+            {% endif %}
+            <div class="subject-id" style="font-size: 0.7rem; color: #94a3b8; margin-top: 3px;">
+                ID: {{ s.emploi_id }} | Séance: {{ s.seance_id }}
+            </div>
+        </div>
+        
+        <div>
+            <!-- التأكد من أن name يتطابق مع Python: statut_etudiantId_emploiId -->
+            <select name="statut_{{ e.id }}_{{ s.emploi_id }}" 
+                    class="status-select 
+                    {% if s.status == 'PRESENT' %}status-present
+                    {% elif s.status == 'ABSENT' %}status-absent
+                    {% else %}status-none{% endif %}"
+                    data-etudiant="{{ e.id }}"
+                    data-emploi="{{ s.emploi_id }}">
+                {% if s.status == 'PRESENT' %}
+                <option value="PRESENT" selected>Présent</option>
+                <option value="ABSENT">Absent</option>
+                {% elif s.status == 'ABSENT' %}
+                <option value="PRESENT">Présent</option>
+                <option value="ABSENT" selected>Absent</option>
+                {% else %}
+                <option value="">-- Sélectionner --</option>
+                <option value="PRESENT">Présent</option>
+                <option value="ABSENT">Absent</option>
+                {% endif %}
+            </select>
+        </div>
+    </div>
+    {% endfor %}
+
+    <!-- نموذج إدخال الحضور -->
+    {% if etudiants %}
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="grp" value="{{ selected_grp }}">
+        <input type="hidden" name="jour" value="{{ selected_jour }}">
+        
+        {% for e in etudiants %}
+        <div class="student-card">
+            <span class="student-name">
+                {{ e.nom }}
+                <span class="student-matricule">({{ e.matricule }})</span>
+            </span>
+            
+            <div class="subjects-grid">
+                {% for s in e.sessions %}
+                <div class="subject-item">
+                    <div class="subject-info">
+                        <div class="subject-name">{{ s.matiere }}</div>
+                        <div class="subject-time">{{ s.h_deb }} - {{ s.h_fin }}</div>
+                        {% if s.salle or s.enseignant %}
+                        <div class="subject-details">
+                            {% if s.salle %}{{ s.salle }}{% endif %}
+                            {% if s.enseignant %} | {{ s.enseignant }}{% endif %}
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div>
+                        <select name="statut_{{ e.id }}_{{ s.emploi_id }}" 
+                                class="status-select 
+                                {% if s.status == 'PRESENT' %}status-present
+                                {% elif s.status == 'ABSENT' %}status-absent
+                                {% else %}status-none{% endif %}">
+                            {% if s.status == 'PRESENT' %}
+                            <option value="PRESENT" selected>Présent</option>
+                            <option value="ABSENT">Absent</option>
+                            {% elif s.status == 'ABSENT' %}
+                            <option value="PRESENT">Présent</option>
+                            <option value="ABSENT" selected>Absent</option>
+                            {% else %}
+                            <option value="">-- Sélectionner --</option>
+                            <option value="PRESENT">Présent</option>
+                            <option value="ABSENT">Absent</option>
+                            {% endif %}
+                        </select>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+
+        <button type="submit" class="btn-save">
+            <i class="fa-solid fa-cloud-arrow-up"></i> Enregistrer toutes les présences
+        </button>
+    </form>
+    {% else %}
+    <div style="text-align: center; padding: 50px 20px; color: #94a3b8;">
+        <div style="font-size: 4rem; opacity: 0.3; margin-bottom: 20px;">
+            <i class="fa-solid fa-calendar-days"></i>
+        </div>
+        <h4 style="color: #64748b; margin-bottom: 15px;">Aucun étudiant à afficher</h4>
+        <p>
+            {% if selected_grp and selected_jour %}
+            Aucun emploi du temps trouvé pour ce groupe le {{ selected_jour }}.<br>
+            Veuillez vérifier les données dans la base.
+            {% else %}
+            Veuillez sélectionner une spécialité, un niveau, un groupe et un jour.
+            {% endif %}
+        </p>
+        
+        {% if not groupes and selected_spec and selected_niv %}
+        <div style="margin-top: 20px; padding: 15px; background: #fef2f2; border-radius: 10px; display: inline-block;">
+            <i class="fa-solid fa-exclamation-triangle" style="color: #dc2626;"></i>
+            <strong>Aucun groupe trouvé pour cette spécialité et niveau.</strong>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- روابط التنقل -->
+    <div style="margin-top: 30px; text-align: center;">
+        <a href="{% url 'surveillant_saisie' %}" style="
+            display: inline-block;
+            padding: 10px 20px;
+            background: #f1f5f9;
+            color: #475569;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 600;
+            margin: 0 10px;
+            transition: all 0.3s;
+        ">
+            <i class="fa-solid fa-arrow-left"></i> Retour à la liste
+        </a>
+        
+        <a href="{% url 'surveillant_dashboard' %}" style="
+            display: inline-block;
+            padding: 10px 20px;
+            background: #e0f2fe;
+            color: #0369a1;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 600;
+            margin: 0 10px;
+            transition: all 0.3s;
+        ">
+            <i class="fa-solid fa-gauge-high"></i> Tableau de bord
+        </a>
+    </div>
+</div>
+
+<script>
+// تحسين تجربة المستخدم
+document.addEventListener('DOMContentLoaded', function() {
+    // تحديث الألور تلقائياً عند تغيير الحالة
+    const statusSelects = document.querySelectorAll('.status-select');
+    statusSelects.forEach(select => {
+        select.addEventListener('change', function() {
+            if (this.value === 'PRESENT') {
+                this.className = 'status-select status-present';
+            } else if (this.value === 'ABSENT') {
+                this.className = 'status-select status-absent';
+            } else {
+                this.className = 'status-select status-none';
+            }
+        });
+    });
+    
+    // إضافة التواريخ الافتراضية
+    const today = new Date().toISOString().split('T')[0];
+    const dateElements = document.querySelectorAll('[data-date]');
+    dateElements.forEach(el => {
+        if (!el.value) {
+            el.value = today;
+        }
+    });
+    
+    // عرض رسالة تحميل عند الإرسال
+    const form = document.querySelector('form[method="post"]');
+    if (form) {
+        form.addEventListener('submit', function() {
+            const submitBtn = this.querySelector('button[type="submit"]');
+            if (submitBtn) {
+                submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Enregistrement en cours...';
+                submitBtn.disabled = true;
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

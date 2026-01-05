@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% block title %}Espace Surveillant{% endblock %}</title>
+    <!-- Google Fonts: Inter -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <!-- FontAwesome -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+
+    <style>
+      :root {
+        --primary: #3b82f6; /* أزرق رئيسي */
+        --primary-dark: #1e40af; /* أزرق داكن */
+        --secondary: #2563eb; /* أزرق متوسط */
+        --dark-bg: #1e3a8a; /* أزرق داكن للنص */
+        --sidebar-bg: #1e40af; /* أزرق غامق للسايدبار */
+        --light-bg: #e0f2ff; /* أزرق فاتح جدًا للخلفية */
+        --text-main: #1e3a8a; /* نص رئيسي */
+        --text-light: #3b82f6; /* نص ثانوي */
+        --white: #ffffff;
+        --danger: #ef4444;
+        --warning: #f59e0b;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: "Inter", sans-serif;
+      }
+
+      body {
+        background-color: var(--light-bg);
+        color: var(--text-main);
+        display: flex;
+        min-height: 100vh;
+        transition: all 0.3s ease;
+      }
+
+      /* SIDEBAR */
+      .sidebar {
+        width: 260px;
+        background-color: var(--sidebar-bg);
+        color: var(--white);
+        display: flex;
+        flex-direction: column;
+        position: fixed;
+        height: 100vh;
+        transition: all 0.3s ease;
+        z-index: 1000;
+        overflow: hidden;
+      }
+
+      /* الحالة المطوية */
+      .sidebar.collapsed {
+        width: 60px;
+      }
+
+      .sidebar.collapsed .brand span,
+      .sidebar.collapsed .nav-link span,
+      .sidebar.collapsed .user-profile > div:last-child {
+        display: none !important;
+      }
+
+      .sidebar.collapsed .nav-link {
+        justify-content: center;
+        padding: 15px;
+      }
+
+      .sidebar.collapsed .nav-link i {
+        margin-right: 0;
+        font-size: 1.2rem;
+      }
+
+      .sidebar.collapsed .brand {
+        justify-content: center;
+      }
+
+      /* زر التبديل */
+      .sidebar-toggle {
+        position: absolute;
+        right: -15px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: var(--primary);
+        color: white;
+        border: none;
+        border-radius: 50%;
+        width: 30px;
+        height: 30px;
+        cursor: pointer;
+        z-index: 1001;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        transition: all 0.3s ease;
+      }
+
+      .sidebar-toggle:hover {
+        background: var(--primary-dark);
+        transform: translateY(-50%) scale(1.1);
+      }
+
+      .sidebar-toggle i {
+        transition: transform 0.3s ease;
+      }
+
+      .sidebar.collapsed .sidebar-toggle i {
+        transform: rotate(180deg);
+      }
+
+      .brand {
+        padding: 24px;
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--primary);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        transition: all 0.3s ease;
+      }
+
+      .brand i {
+        font-size: 1.8rem;
+        min-width: 30px;
+      }
+
+      .nav-links {
+        list-style: none;
+        padding: 20px 0;
+        flex: 1;
+        overflow-y: auto;
+      }
+
+      .nav-item {
+        margin-bottom: 5px;
+      }
+
+      .nav-link {
+        display: flex;
+        align-items: center;
+        padding: 12px 24px;
+        color: #dbeafe;
+        text-decoration: none;
+        transition: all 0.3s ease;
+        font-weight: 500;
+        border-left: 3px solid transparent;
+      }
+
+      .nav-link:hover,
+      .nav-link.active {
+        background-color: rgba(255, 255, 255, 0.1);
+        color: var(--primary);
+        border-left-color: var(--primary);
+      }
+
+      .nav-link i {
+        width: 25px;
+        margin-right: 10px;
+        font-size: 1.1rem;
+        transition: all 0.3s ease;
+      }
+
+      .user-profile {
+        padding: 20px;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background-color: rgba(255, 255, 255, 0.05);
+        transition: all 0.3s ease;
+      }
+
+      .avatar {
+        width: 40px;
+        height: 40px;
+        background-color: var(--primary);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        color: white;
+        flex-shrink: 0;
+      }
+
+      /* MAIN CONTENT */
+      .main-content {
+        margin-left: 260px;
+        flex: 1;
+        padding: 30px;
+        transition: all 0.3s ease;
+        width: calc(100% - 260px);
+      }
+
+      .sidebar.collapsed + .main-content {
+        margin-left: 60px;
+        width: calc(100% - 60px);
+      }
+
+      /* HEADER */
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+      }
+
+      header h1 {
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: var(--dark-bg);
+      }
+
+      .logout-btn {
+        background-color: var(--primary);
+        border: none;
+        color: white;
+        padding: 8px 16px;
+        border-radius: 6px;
+        cursor: pointer;
+        text-decoration: none;
+        font-size: 0.9rem;
+        transition: all 0.2s;
+      }
+
+      .logout-btn:hover {
+        background-color: var(--primary-dark);
+      }
+
+      /* CARDS & PANELS */
+      .card-panel {
+        background: #f0f9ff; /* أفتح من الخلفية العامة */
+        border-radius: 12px;
+        padding: 25px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05),
+          0 2px 4px -1px rgba(0, 0, 0, 0.03);
+        margin-bottom: 25px;
+        border: 1px solid #dbeafe;
+        color: var(--text-main);
+      }
+
+      /* FORMS */
+      .form-control {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid #93c5fd;
+        border-radius: 6px;
+        font-size: 0.95rem;
+        transition: border-color 0.2s;
+        margin-bottom: 10px;
+        color: var(--dark-bg);
+      }
+
+      .form-control:focus {
+        outline: none;
+        border-color: var(--primary);
+      }
+
+      .btn {
+        background-color: var(--primary);
+        color: white;
+        padding: 10px 20px;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: background 0.2s;
+      }
+
+      .btn:hover {
+        background-color: var(--primary-dark);
+      }
+
+      /* TABLES */
+      .table-responsive {
+        overflow-x: auto;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+
+      th {
+        text-align: left;
+        padding: 15px;
+        color: var(--secondary);
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        border-bottom: 1px solid #dbeafe;
+      }
+
+      td {
+        padding: 15px;
+        border-bottom: 1px solid #e0f2ff;
+        color: var(--text-main);
+      }
+
+      tr:last-child td {
+        border-bottom: none;
+      }
+
+      tr:hover td {
+        background-color: #dbeafe;
+      }
+
+      /* UTILS */
+      .text-success {
+        color: var(--primary);
+      }
+
+      .text-danger {
+        color: var(--danger);
+      }
+
+      .badge {
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 0.75rem;
+        font-weight: 600;
+      }
+
+      .badge-success {
+        background-color: #bfdbfe;
+        color: #1e3a8a;
+      }
+
+      .badge-danger {
+        background-color: #fee2e2;
+        color: #991b1b;
+      }
+
+      /* Responsive */
+      @media (max-width: 768px) {
+        .sidebar {
+          width: 70px;
+        }
+
+        .sidebar .brand span,
+        .nav-link span,
+        .user-profile div {
+          display: none;
+        }
+
+        .nav-link {
+          justify-content: center;
+          padding: 15px;
+        }
+
+        .nav-link i {
+          margin: 0;
+          font-size: 1.4rem;
+        }
+
+        .main-content {
+          margin-left: 70px;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <!-- الشريط الجانبي للـ Surveillant مع زر الطي -->
+    <nav class="sidebar" id="sidebar">
+      <!-- زر التبديل -->
+      <button class="sidebar-toggle" id="sidebarToggle">
+        <i class="fas fa-chevron-left"></i>
+      </button>
+      
+      <div class="brand">
+        <i class="fa-solid fa-user-shield"></i>
+        <span>ISCAE Presence</span>
+      </div>
+
+      <ul class="nav-links">
+        <li class="nav-item">
+          <a
+            href="{% url 'surveillant_dashboard' %}"
+            class="nav-link {% block nav_dash %}{% endblock %}"
+          >
+            <i class="fa-solid fa-house"></i>
+            <span>Accueil</span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a
+            href="{% url 'surveillant_saisie' %}"
+            class="nav-link {% block nav_saisie %}{% endblock %}"
+          >
+            <i class="fa-solid fa-pen-to-square"></i>
+            <span>Saisie de présence</span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a
+            href="{% url 'surveillant_rapports' %}"
+            class="nav-link {% block nav_rapports %}{% endblock %}"
+          >
+            <i class="fa-solid fa-file-invoice"></i>
+            <span>Rapports</span>
+          </a>
+        </li>
+      </ul>
+
+      <div class="user-profile">
+        <div class="avatar">S</div>
+        <div>
+          <div style="font-weight: 600; font-size: 0.9rem">Surveillant</div>
+          <div style="font-size: 0.75rem; color: var(--text-light)">
+            Espace Saisie
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <main class="main-content" id="mainContent">
+      <header>
+        <h1>{% block page_title %}Dashboard{% endblock %}</h1>
+        <a href="{% url 'logout' %}" class="logout-btn">
+          <i class="fa-solid fa-sign-out-alt"></i> Déconnexion
+        </a>
+      </header>
+
+      {% block content %}{% endblock %}
+    </main>
+
+    <script>
+      // التحقق من الحالة المحفوظة
+      document.addEventListener('DOMContentLoaded', function() {
+        const sidebar = document.getElementById('sidebar');
+        const mainContent = document.getElementById('mainContent');
+        const toggleBtn = document.getElementById('sidebarToggle');
+        const toggleIcon = toggleBtn.querySelector('i');
+        
+        // تحميل الحالة المحفوظة
+        const isCollapsed = localStorage.getItem('sidebarCollapsedSurveillant') === 'true';
+        
+        if (isCollapsed) {
+          sidebar.classList.add('collapsed');
+          toggleIcon.classList.remove('fa-chevron-left');
+          toggleIcon.classList.add('fa-chevron-right');
+        }
+        
+        // حدث النقر على زر التبديل
+        toggleBtn.addEventListener('click', function() {
+          sidebar.classList.toggle('collapsed');
+          
+          if (sidebar.classList.contains('collapsed')) {
+            // حالة مطوية
+            toggleIcon.classList.remove('fa-chevron-left');
+            toggleIcon.classList.add('fa-chevron-right');
+            localStorage.setItem('sidebarCollapsedSurveillant', 'true');
+          } else {
+            // حالة مفتوحة
+            toggleIcon.classList.remove('fa-chevron-right');
+            toggleIcon.classList.add('fa-chevron-left');
+            localStorage.setItem('sidebarCollapsedSurveillant', 'false');
+          }
+        });
+        
+        // إضافة اختصار لوحة المفاتيح (Ctrl + B)
+        document.addEventListener('keydown', function(event) {
+          if (event.ctrlKey && event.key === 'b') {
+            event.preventDefault();
+            toggleBtn.click();
+          }
+        });
+      });
+    </script>
+  </body>
+</html>
